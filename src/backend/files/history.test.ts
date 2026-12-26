@@ -152,7 +152,7 @@ const iceOn = (bake: string) => ({ ...review, results: [], step: 'ice', hand_in:
 
 test('a review counts as long as its step is built on the same', () => {
   const [base, other] = [handIn('bake', ANN, file('base.txt', 'a')), handIn('bake', ANN, file('base.txt', 'b'))];
-  const today = { revisions: new Map([['ice', 'now']]), below: new Map([['ice', ['bake']]]) };
+  const today = { revisions: new Map([['ice', 'now']]), below: new Map([['ice', ['bake']]]), required: new Map() };
   /** The revision its report is about. The rules only take the one of today. */
   const about = (...more: readonly AssetEvent[]) =>
     after(base, handIn('ice', ANN, file('ice.txt', 'c')), iceOn('0'), ...more).step('ice', today).report?.revision;
@@ -205,6 +205,23 @@ test('two people who find the same are answered by one result, whoever was first
   const better = (number: number) => ({ ...salty, outcome: 'pass', finding: 'Good.', follows: [`${number}`] }) as const;
   expect([outcomes(salty, salty, better(2)), outcomes(salty, better(1), salty)]).toEqual([['pass'], ['pass']]);
   expect(outcomes(salty, better(1), { ...salty, follows: ['2'] })).toEqual(['fail']); // found by somebody who knew of both
+});
+
+test('an approval that saw less takes nothing from one that saw all, whichever came last', () => {
+  const today = { revisions: new Map(), below: new Map([['bake', []]]), required: new Map([['bake', ['taste']]]) };
+  const all = { ...review, who: BO };
+  const [crust, less] = [{ ...salty, outcome: 'open', where: 'crust' } as const, reviewed('1')];
+  const approvedBy = (...events: readonly AssetEvent[]) =>
+    after(handIn('bake', ANN, file('base.txt', 'a')), found('bake', 0, {}), ...events).step('bake', today).report
+      ?.review;
+  const both = [
+    approvedBy(less, crust, { ...all, results: ['1', '3'] }),
+    approvedBy(crust, { ...all, results: ['1', '2'] }, less),
+  ];
+  expect(both.map((one) => [one?.who.by, one?.validations])).toEqual([
+    ['Bo', ['taste']],
+    ['Bo', ['taste']],
+  ]);
 });
 
 const allowed = (path: string) => assetEvent.safeParse(handIn('bake', ANN, file(path, 'a'))).success;

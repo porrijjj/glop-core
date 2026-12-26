@@ -3,6 +3,7 @@ import { Invalid } from '#backend/rules/invalid.ts';
 import { keyOf, planOf } from '#backend/rules/plan.ts';
 import { belowOf, revisionsOf } from '#backend/rules/revision.ts';
 import type { Asset, AssetType } from '#backend/rules/shapes.ts';
+import { validationsFor } from '#backend/rules/validations.ts';
 import { Ever } from './ever.ts';
 import { type EarlierReview, History, type Today } from './history.ts';
 import { assetNow } from './now.ts';
@@ -47,7 +48,11 @@ export const branchProblems = ({ steps }: Asset, history: History): string[] =>
 function todayIn(type: AssetType, asset: Asset): Today | undefined {
   try {
     const plan = planOf(type, asset);
-    return { revisions: revisionsOf(plan), below: belowOf(plan) };
+    const required = asset.steps.map((step): [string, string[]] => {
+      const validations = validationsFor(type, asset, step).filter((one) => one.required);
+      return [keyOf(step), validations.map(({ id }) => id)];
+    });
+    return { revisions: revisionsOf(plan), below: belowOf(plan), required: new Map(required) };
   } catch (error) {
     if (error instanceof Invalid) return undefined;
     throw error;

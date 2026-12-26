@@ -7,7 +7,7 @@ export { isDamaged } from '#backend/files/sqlite.ts';
 export { isOfNoUse } from './ours.ts';
 
 /** Another number makes every cache again. Raise it whenever something in a cache would come out differently. */
-const FORM = 30;
+const FORM = 31;
 
 /**
  * An item is whatever a list can show: a record or an event. Everything lists filter, group or sort by is a fact, one row
