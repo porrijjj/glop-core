@@ -1,5 +1,5 @@
 /** What glop remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody else can read it. */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { z } from 'zod';
 import { read, Unreadable, written } from './json.ts';
@@ -27,6 +27,9 @@ export class AtHome<Of> {
       throw new Unreadable(`Could not read ${file}: ${why}. Fix it or delete it to start fresh`, { cause: error });
     }
   }
+
+  /** Another time after each change, also when it says the same again. */
+  changed = (home: string): number => statSync(join(home, MADE, this.#name), { throwIfNoEntry: false })?.mtimeMs ?? 0;
 
   /** Remembers what `work` makes of what was there before. */
   change<Now extends Of>(home: string, work: (before: Of | undefined) => Now): Now {

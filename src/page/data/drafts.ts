@@ -19,6 +19,8 @@ export function useDraft(place: string) {
     failed,
     write: (text?: string) => unsent.change(place, { text }),
     hold: (spot?: Spot) => unsent.change(place, { spot }),
+    /** Before it is sent. */
+    gather: () => unsent.gather(place),
     /** Once `text` was sent. */
     clear: (text: string | undefined) => unsent.clear(place, text),
   };

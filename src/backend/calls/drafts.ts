@@ -1,6 +1,6 @@
 /** Keeps what somebody writes until they send it, and tells every window of it. */
 import { eventNamed } from '#backend/cache/stored.ts';
-import { draftsOn, type IsSaved, keepDraft as keep } from '#backend/files/drafts.ts';
+import { draftsChanged, draftsOn, type IsSaved, keepDraft as keep } from '#backend/files/drafts.ts';
 import { youOn } from '#backend/files/you.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { drafts as all, keepDraft as definition } from '#calls/comments.ts';
@@ -42,8 +42,10 @@ export async function* drafts(
   let told: string | undefined;
   const isLeft = () => left?.aborted === true;
   while (!isLeft()) {
+    // One can be saved and sent between two looks, and the window it is from still shows what it heard when it was saved
+    const changed = draftsChanged(here.home);
     const now = await draftsOf(here, takes);
-    const said = JSON.stringify(now);
+    const said = JSON.stringify([changed, now]);
     if (said !== told) yield now;
     told = said;
     await pause(PAUSE);
@@ -52,7 +54,9 @@ export async function* drafts(
 
 function kept(here: Here, { project, by, place, ...written }: Taken<typeof definition>) {
   here.folder(project); // or it is none of this computer
-  return besides(here, project, (isSaved) => keep(here.home, { project, user: by, place }, written, isSaved));
+  return besides(here, project, (isSaved) => ({
+    now: keep(here.home, { project, user: by, place }, written, isSaved),
+  }));
 }
 
 export const keepDraft = (here: Here, takes: Taken<typeof definition>): Promise<Given<(typeof definition)['gives']>> =>

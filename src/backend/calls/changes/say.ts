@@ -49,7 +49,7 @@ export function say(now: Before, takes: Said, all: Change, answering: Answering,
   const one = changeable(now, takes.name);
   const { record, saved } = one;
   const { text, files, draft } = takes;
-  const wanted = draft !== undefined && text !== undefined ? sentAs({ id: draft, text }) : takes.id;
+  const wanted = draft !== undefined && text !== undefined ? sentAs({ id: draft, text }, answering.resolved) : takes.id;
   const who = signedBy(now, takes);
   const save = () => {
     const said = { what: 'commented', who, ...(text !== undefined && { text }), ...about(one), ...answering } as const;
