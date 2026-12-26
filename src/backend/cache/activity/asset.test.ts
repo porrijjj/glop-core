@@ -32,7 +32,7 @@ function saidAfter(...events: readonly AssetEvent[]) {
     events: events.map((event, n) => Object.assign({ id: String(n), at: new Date(n), order: new Date(n) }, event)),
   };
   const here = SETUP.withAssets.get(EXTENSION.id);
-  return here && assetEvents(saved, currentAsset(here.types.get('cake'), saved), here, SETUP);
+  return here && assetEvents(saved, currentAsset(here.types.get('cake'), saved, SETUP.team), here, SETUP);
 }
 const handIn = (step: string, letter: string, ...sources: readonly string[]): AssetEvent => ({
   what: 'handed in',

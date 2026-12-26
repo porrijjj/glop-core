@@ -131,7 +131,7 @@ export function assetDiffers(
   saved: SavedAsset,
   people: People,
 ): string[] {
-  const { asset: found, today, history } = currentAsset(type, saved);
+  const { asset: found, today, history } = currentAsset(type, saved, []);
   const { fork } = before;
   const expected = assetFrom({
     ...before,

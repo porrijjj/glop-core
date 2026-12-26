@@ -84,6 +84,12 @@ export class Last<Of extends Following> {
     return this.#known.get(id);
   }
 
+  /** Whether whoever wrote the second knew of the first. */
+  isKnown(id: string, to: string): boolean {
+    const [one, other] = [this.#known.get(id), this.#known.get(to)];
+    return one !== undefined && other !== undefined && one.place < other.place && !other.unknown.has(one);
+  }
+
   get standing(): readonly Known<Of>[] {
     this.#standing ??= standingOf(this.#ends);
     return this.#standing;

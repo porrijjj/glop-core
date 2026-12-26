@@ -46,7 +46,7 @@ export interface AssetHere extends Pick<Standing, 'history' | 'ever'> {
 /** The files of an asset while nobody can say where it stands, such as after its extension changed. Its events still name them. */
 export function filesWithoutPlan(saved: SavedAsset): readonly ListedFile[] {
   // One file can be the evidence of several results
-  const all = listsOf(currentAsset(undefined, saved).asset).flatMap(({ files }) => files);
+  const all = listsOf(currentAsset(undefined, saved, []).asset).flatMap(({ files }) => files);
   return [...new Map(all.map((file) => [addressOf(file), file])).values()];
 }
 
@@ -69,7 +69,7 @@ function assetIn(now: Now, record: StoredRecord): AssetHere | undefined {
   const look = (file: string) => fileAt(now.db, file)?.found;
   const { asset, recorded, history, ever, now: standing } = standingOf(saved, { ...here, setup: now.setup }, { look });
   if (!standing) return undefined;
-  const earlier = earlierReviews(type, saved);
+  const earlier = earlierReviews(type, saved, now.setup.team);
   const { steps, whole } = standing;
   return {
     saved,

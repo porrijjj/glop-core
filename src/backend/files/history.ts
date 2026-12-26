@@ -8,26 +8,28 @@ import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
 import { givenTo, whoOf } from './who.ts';
 import { printsOf, type Views, viewsOf } from './views.ts';
-import { type HandIn, type Work, Works } from './works.ts';
+import { type HandIn, type Makers, makersOf, type Work, Works } from './works.ts';
 
 type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { what: What }>>;
 type Live = Event<'live'>;
 type Judged = Event<'validated' | 'reviewed'>;
 
-/** What the plan and the asset type say about each step, once they are known. It takes only them and the files, never a report. */
+/** What the plan, the asset type and the team say about each step, once they are known. None of it comes from a report. */
 export interface Today {
   readonly revisions: ReadonlyMap<string, string>;
   /** The steps it is built on. */
   readonly below: ReadonlyMap<string, readonly string[]>;
   /** The validations it requires. */
-  readonly required: ReadonlyMap<string, Needed>;
+  readonly required: ReadonlyMap<string, readonly string[]>;
+  /** Whether this name is that of somebody who made a step. */
+  readonly isMaker: (made: Makers, name: string) => boolean;
 }
 /** Of a report that isn't about the files of today, so it is like none of them. */
 const NO_REVISION = '';
 
 interface Shown {
   readonly judgement: Judgement;
-  readonly required: Needed;
+  readonly needed: Needed;
   readonly report: Report;
 }
 
@@ -116,6 +118,7 @@ export class History {
     const views = viewsOf(event, this.#prints);
     const same = this.#sameAs(event, views, now);
     if (same) this.names.renamed(same.all.at(-1) ?? [], views);
+    if (same?.makers.every(({ id }) => !now.handIns.isKnown(id, event.id)) === true) same.makers.push(event);
     this.#works.add(event, views, same);
     this.#goOn(event.step, now);
     const all = new Set([...event.files, ...(event.attachments ?? [])].map(addressOf));
@@ -207,12 +210,15 @@ export class History {
     const now = steps && work.judgements.get(this.#works.groundOf(this.#builtOn(steps)));
     const judgement = now ?? [...work.judgements.values()].at(-1);
     if (!judgement) return undefined;
-    const required = today?.required.get(key) ?? [];
-    const { results, review } = judgement.said(required);
+    const needed: Needed = {
+      required: today?.required.get(key) ?? [],
+      isMaker: (name) => today?.isMaker(makersOf(work), name) === true,
+    };
+    const { results, review } = judgement.said(needed);
     const revision = (now && today?.revisions.get(key)) ?? NO_REVISION;
     const counts = review !== undefined && (!handIns || apartIn(handIns) === undefined);
     const report: Report = { revision, results, ...(counts && { review }) };
-    return { judgement, required, report };
+    return { judgement, needed, report };
   }
 
   /**
@@ -235,8 +241,10 @@ export class History {
     const handIn = work?.handIn;
     const live = all && withFiles(all).at(-1);
     const report = this.#shown(key, today)?.report;
-    const maker = work?.maker ? whoOf(work.maker) : this.assignee(key);
+    const made = work && makersOf(work);
+    const maker = made?.maker ?? this.assignee(key);
     return {
+      ...made,
       ...(maker && { maker }),
       ...(handIn?.note !== undefined && { note: handIn.note }),
       ...(live && { live: live.files }),
@@ -269,7 +277,7 @@ export class History {
       const now = !today || today.below.has(step) ? this.#shown(step, today) : undefined;
       return Array.from(judgements.values(), (judgement) => {
         const counts = now?.judgement === judgement && now.report.review !== undefined;
-        const reviews = judgement.reviewsBut(counts ? now.required : undefined);
+        const reviews = judgement.reviewsBut(counts ? now.needed : undefined);
         return reviews.map(({ id, report }) => [this.#places.get(id) ?? 0, { step, handIn, report }] as const);
       }).flat();
     });

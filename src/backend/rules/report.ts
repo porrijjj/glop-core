@@ -22,22 +22,24 @@ function resultProblems(step: Step, report: Report, key: string, reach: Readonly
   ]);
 }
 
-/**
- * Who may review: anyone the asset type allows, except the maker. The review says whether it was a person or an agent, whatever
- * the team says now.
- */
-function reviewProblems(
-  type: AssetType,
-  { maker }: Step,
-  { review, results }: Report,
-  key: string,
+/** Whether this is somebody who made the files, whose own review doesn't count. */
+export const isMaker = (
   team: readonly User[],
-) {
+  { maker, other_makers: others = [] }: Pick<Step, 'maker' | 'other_makers'>,
+  name: string,
+): boolean => [maker, ...others].some((one) => one !== undefined && isSame(team, name, one.by));
+
+/**
+ * Who may review: anyone the asset type allows, except whoever made the files. The review says whether it was a person or an
+ * agent, whatever the team says now.
+ */
+function reviewProblems(type: AssetType, step: Step, { review, results }: Report, key: string, team: readonly User[]) {
   if (!review) return [];
   const allowed = type.approval.by;
-  const by = [review.who.by, ...(maker ? [maker.by] : [])];
-  const [problem] = by.flatMap((name) => unclear(team, name));
-  const isOwn = maker !== undefined && isSame(team, review.who.by, maker.by);
+  const { maker, other_makers: others = [] } = step;
+  const all = [review.who, ...(maker ? [maker] : []), ...others];
+  const [problem] = all.flatMap(({ by }) => unclear(team, by));
+  const isOwn = isMaker(team, step, review.who.by);
   return [
     ...(problem === undefined ? [] : [`${key}: ${problem}`]),
     ...(problem === undefined && isOwn ? [`${key}: maker cannot review their own work`] : []),

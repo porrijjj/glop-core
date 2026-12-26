@@ -1,10 +1,12 @@
 /** What somebody made for each step of an asset, with everything said about it. */
 import { byCharacter } from '#backend/rules/lists.ts';
 import { contentOf } from '#backend/rules/revision.ts';
+import type { Step } from '#backend/rules/shapes.ts';
 import type { AssetEvent } from './events.ts';
 import type { Judgement } from './judgement.ts';
 import type { Happened } from './read.ts';
 import { asSameWork, isExactly, type Views } from './views.ts';
+import { whoOf } from './who.ts';
 
 export type HandIn = Happened<Extract<AssetEvent, { what: 'handed in' }>>;
 
@@ -22,9 +24,16 @@ export interface Work {
   readonly all: Views[];
   /** How many hand-ins there were before its last one. */
   last: number;
-  readonly maker: HandIn['who'] | undefined;
+  /** Its first hand-in, and those by others who made the same without knowing of it. */
+  readonly makers: HandIn[];
   /** By what it was built on then. The one of the last event is the last. */
   readonly judgements: Map<string, Judgement>;
+}
+
+export type Makers = Pick<Step, 'maker' | 'other_makers'>;
+export function makersOf({ makers }: Work): Makers {
+  const [maker, ...others] = makers.map(({ who }) => whoOf(who));
+  return { ...(maker && { maker }), ...(others.length > 0 && { other_makers: others }) };
 }
 
 const begun = (step: string, holds: string, handIn?: HandIn): Work => ({
@@ -33,7 +42,7 @@ const begun = (step: string, holds: string, handIn?: HandIn): Work => ({
   handIn,
   all: [],
   last: 0,
-  maker: handIn?.who,
+  makers: handIn ? [handIn] : [],
   judgements: new Map(),
 });
 
