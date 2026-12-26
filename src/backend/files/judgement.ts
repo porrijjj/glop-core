@@ -24,6 +24,8 @@ const wordsOf = (result: Result) => {
 /** Found again in the same words is no news. */
 export const isSame = (one: Result, other: Result) => wordsOf(one) === wordsOf(other);
 
+/** The validations that an approval has to cover. */
+export type Needed = readonly string[];
 type Saw = ReadonlySet<string>;
 type Seen = ReadonlySet<Known<Found>>;
 interface Judged {
@@ -165,11 +167,18 @@ export class Judgement {
     return this.#counting;
   }
 
-  /** The last one that no other follows and that hasn't ended. Of several, whoever asked for changes hasn't seen them made. */
-  get #review(): Reviewed | undefined {
+  /**
+   * One that no other follows and that hasn't ended. Of several, whoever asked for changes hasn't seen them made. An approval
+   * takes nothing from another whose reviewer saw more, so the one that lacks the least of what is required counts.
+   */
+  #review(required: Needed): Reviewed | undefined {
     const last = this.#last;
     const all = this.#lastReviews.all.filter(({ saw }) => !hasEnded(last, this.#allSeen(saw)));
-    return all.findLast(({ verdict }) => verdict.verdict === 'needs changes') ?? all.at(-1);
+    const asked = all.findLast(({ verdict }) => verdict.verdict === 'needs changes');
+    if (asked || all.length < 2) return asked ?? all[0];
+    const lacks = ({ saw }: Reviewed) => new Set(required).difference(new Set(covered(last, this.#allSeen(saw)))).size;
+    const least = Math.min(...all.map(lacks));
+    return all.findLast((one) => lacks(one) === least);
   }
 
   /** Lets it follow the names of the files. `isNow` says that it is about those the step has now. */
@@ -214,17 +223,17 @@ export class Judgement {
   }
 
   /** The results that count, and the review that does. */
-  get said(): Said {
-    const [last, review] = [this.#last, this.#review];
+  said(required: Needed): Said {
+    const [last, review] = [this.#last, this.#review(required)];
     return {
       results: last.map(({ event }) => event.result),
       ...(review && { review: { ...review.verdict, validations: covered(last, this.#allSeen(review.saw)) } }),
     };
   }
 
-  /** Every review with its ID and the results its reviewer saw, or all but the one that counts. */
-  reviewsBut(isShown: boolean): { readonly id: string; readonly report: Required<Said> }[] {
-    const shown = isShown ? this.#review : undefined;
+  /** Every review with its ID and the results its reviewer saw, or all but the one that counts when these are required. */
+  reviewsBut(shownFor: Needed | undefined): { readonly id: string; readonly report: Required<Said> }[] {
+    const shown = shownFor && this.#review(shownFor);
     const others = this.#reviews.filter((one) => one !== shown);
     return others.map(({ id, verdict, saw }) => {
       const all = this.#allSeen(saw);

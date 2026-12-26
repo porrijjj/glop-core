@@ -2,7 +2,7 @@
 import { addressOf } from '#backend/rules/files.ts';
 import { apartIn, type Last, listing, withFiles } from './branches.ts';
 import type { AssetEvent } from './events.ts';
-import { Judgement, resultFrom, type Said, verdictFrom } from './judgement.ts';
+import { Judgement, type Needed, resultFrom, type Said, verdictFrom } from './judgement.ts';
 import { Names } from './renamed.ts';
 import type { Report, Result, Step } from '#backend/rules/shapes.ts';
 import type { Happened } from './read.ts';
@@ -14,14 +14,22 @@ type Event<What extends AssetEvent['what']> = Happened<Extract<AssetEvent, { wha
 type Live = Event<'live'>;
 type Judged = Event<'validated' | 'reviewed'>;
 
-/** What the plan says about each step, once it is known. It takes only the plan and the files, never a report. */
+/** What the plan and the asset type say about each step, once they are known. It takes only them and the files, never a report. */
 export interface Today {
   readonly revisions: ReadonlyMap<string, string>;
   /** The steps it is built on. */
   readonly below: ReadonlyMap<string, readonly string[]>;
+  /** The validations it requires. */
+  readonly required: ReadonlyMap<string, Needed>;
 }
 /** Of a report that isn't about the files of today, so it is like none of them. */
 const NO_REVISION = '';
+
+interface Shown {
+  readonly judgement: Judgement;
+  readonly required: Needed;
+  readonly report: Report;
+}
 
 export interface EarlierReview {
   readonly step: string;
@@ -192,17 +200,19 @@ export class History {
    * Of all that was found about the files a step has now it is what is about those it is built on now too, or else the last.
    * While nobody has said which of two hand-ins counts, no review does.
    */
-  #shown(key: string, today: Today | undefined): { judgement: Judgement; report: Report } | undefined {
+  #shown(key: string, today: Today | undefined): Shown | undefined {
     const { work, handIns } = this.#steps.get(key) ?? {};
     if (!work) return undefined;
     const steps = today?.below.get(key);
     const now = steps && work.judgements.get(this.#works.groundOf(this.#builtOn(steps)));
     const judgement = now ?? [...work.judgements.values()].at(-1);
     if (!judgement) return undefined;
-    const { results, review } = judgement.said;
+    const required = today?.required.get(key) ?? [];
+    const { results, review } = judgement.said(required);
     const revision = (now && today?.revisions.get(key)) ?? NO_REVISION;
     const counts = review !== undefined && (!handIns || apartIn(handIns) === undefined);
-    return { judgement, report: { revision, results, ...(counts && { review }) } };
+    const report: Report = { revision, results, ...(counts && { review }) };
+    return { judgement, required, report };
   }
 
   /**
@@ -259,7 +269,7 @@ export class History {
       const now = !today || today.below.has(step) ? this.#shown(step, today) : undefined;
       return Array.from(judgements.values(), (judgement) => {
         const counts = now?.judgement === judgement && now.report.review !== undefined;
-        const reviews = judgement.reviewsBut(counts);
+        const reviews = judgement.reviewsBut(counts ? now.required : undefined);
         return reviews.map(({ id, report }) => [this.#places.get(id) ?? 0, { step, handIn, report }] as const);
       }).flat();
     });
