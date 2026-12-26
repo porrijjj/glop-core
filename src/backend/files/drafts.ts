@@ -20,11 +20,19 @@ const one = place.extend({ draft, from: turn, at: moment });
 type One = Readonly<z.infer<typeof one>>;
 const drafts = new AtHome('drafts.json', z.array(one));
 
+export const draftsChanged = drafts.changed;
+
 /** Whether there is a comment with this ID on the record that `place` is about. */
 export type IsSaved = (place: string, comment: string) => boolean;
 
-/** The ID of the comment that these words of a draft become, whichever window sends them and however often. */
-export const sentAs = ({ id: own, text: words }: Pick<Draft, 'id' | 'text'>): string => idFor(own, words.trim());
+/**
+ * The ID of the comment that these words of a draft become, whichever window sends them and however often. `resolved` is what
+ * they make of the comment they answer.
+ */
+export const sentAs = ({ id: own, text: words }: Pick<Draft, 'id' | 'text'>, resolved?: boolean): string =>
+  idFor(own, words.trim(), String(resolved));
+const wasSent = (at: string, own: Draft, isSaved: IsSaved) =>
+  [undefined, true, false].some((resolved) => isSaved(at, sentAs(own, resolved)));
 
 /** Nobody comes back to one after 90 days, and its record or its project can be gone. */
 const LONGEST = 90 * 86_400_000;
@@ -32,56 +40,49 @@ const LONGEST = 90 * 86_400_000;
 const left = (all: readonly One[] = [], project: string, isSaved: IsSaved) =>
   all.filter(
     (own) =>
-      Date.now() - Date.parse(own.at) < LONGEST && !(own.project === project && isSaved(own.place, sentAs(own.draft))),
+      Date.now() - Date.parse(own.at) < LONGEST && !(own.project === project && wasSent(own.place, own.draft, isSaved)),
   );
 
-/** What is there now, and which window wrote it. */
+/** What is at each place, and which window wrote it. It is more than one while no window knew of all of them. */
 type Kept = Draft & { readonly from: Turn };
-const keptIn = (own: One): Kept => ({ ...own.draft, from: own.from });
+const keptIn = (all: readonly One[]): Kept[] => all.map((own) => ({ ...own.draft, from: own.from }));
 
 export const draftsOn = (
   home: string,
   { project, user }: Omit<Place, 'place'>,
   isSaved: IsSaved,
-): Record<string, Kept> =>
-  Object.fromEntries(
-    left(drafts.read(home), project, isSaved)
-      .filter((own) => own.project === project && own.user === user)
-      .map((own) => [own.place, keptIn(own)]),
-  );
+): Record<string, Kept[]> => {
+  const all = left(drafts.read(home), project, isSaved).filter((own) => own.project === project && own.user === user);
+  return Object.fromEntries([...Map.groupBy(all, (own) => own.place)].map(([at, own]) => [at, keptIn(own)]));
+};
 
 interface Write {
   readonly draft: Draft | null;
   readonly from: Turn;
-  /** The last one that this window knew. */
-  readonly was?: Turn | undefined;
+  /** Those that this window knew. */
+  readonly was: readonly Turn[];
 }
+const isKnownTo = ({ from, was }: Write, own: One) =>
+  own.from.window === from.window || was.some((known) => isDeepStrictEqual(known, own.from));
 
 /**
- * Puts one in the place of the one its window knew. What another window wrote there since stays, and `isOther` says when
- * that is in the way. One that was sent is nothing to keep.
+ * Puts one in the place of those its window knew, and gives all that are there now. What another window wrote meanwhile stays
+ * beside it, so it is still the same draft when it turns out to be sent. One that was sent is nothing to keep.
  */
-export function keepDraft(
-  home: string,
-  its: Place,
-  { draft: now, from, was }: Write,
-  isSaved: IsSaved,
-): { now: Kept | null; isOther: boolean } {
+export function keepDraft(home: string, its: Place, written: Write, isSaved: IsSaved): Kept[] {
+  const { draft: now, from } = written;
   const mine =
-    now && !isSaved(its.place, sentAs(now)) ? { ...its, draft: now, from, at: new Date().toISOString() } : undefined;
-  let answer = { now: mine ? keptIn(mine) : null, isOther: false };
+    now && !wasSent(its.place, now, isSaved) ? { ...its, draft: now, from, at: new Date().toISOString() } : undefined;
+  let here: readonly One[] = [];
   drafts.change(home, (before) => {
     const all = left(before, its.project, isSaved);
-    const there = all.find((own) => own.project === its.project && own.user === its.user && own.place === its.place);
-    const isOwn = there?.from.window === from.window;
-    const isFree = isOwn ? there.from.turn < from.turn : !there || isDeepStrictEqual(there.from, was);
-    const isSame = !isOwn && isDeepStrictEqual(there?.draft, mine?.draft);
-    if (there && (!isFree || isSame)) {
-      answer = { now: keptIn(there), isOther: !isOwn && !isSame && mine !== undefined };
-      return all;
-    }
-    const rest = all.filter((own) => own !== there);
-    return mine ? [...rest, mine] : rest;
+    here = all.filter((own) => own.project === its.project && own.user === its.user && own.place === its.place);
+    const others = all.filter((own) => !here.includes(own));
+    if (here.some((own) => own.from.window === from.window && own.from.turn >= from.turn)) return all; // it came too late
+    const isSame = (own: One) => own.from.window !== from.window && isDeepStrictEqual(own.draft, mine?.draft);
+    here = here.filter((own) => isSame(own) || !isKnownTo(written, own));
+    if (mine && !here.some(isSame)) here = [...here, mine];
+    return [...others, ...here];
   });
-  return answer;
+  return keptIn(here);
 }

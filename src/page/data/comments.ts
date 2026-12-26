@@ -45,8 +45,8 @@ function useSigned(record: RecordId) {
  */
 function useSending(place: string) {
   const { refresh } = useConnection();
-  const [failed, setFailed] = useState<{ why: string; isWritten: boolean }>();
-  const { id, text, clear, failed: unkept } = useDraft(place);
+  const [failed, setFailed] = useState<{ why: string; id: DraftId | undefined }>();
+  const { id, text, gather, clear, failed: unkept } = useDraft(place);
   const isGoing = useRef(false); // known at once, while what is drawn hears of it a moment later
   const [sending, setSending] = useState(false);
   /** `isWriting` is whether it is what somebody wrote there. */
@@ -54,6 +54,7 @@ function useSending(place: string) {
     if (isGoing.current) return false;
     isGoing.current = true;
     setSending(true);
+    gather();
     try {
       const { version } = await change(id);
       setFailed(undefined);
@@ -61,17 +62,15 @@ function useSending(place: string) {
       refresh(version);
       return true;
     } catch (error) {
-      const why = error instanceof Error ? whyNot(error) : String(error);
-      setFailed({ why, isWritten: isWriting && text !== undefined });
+      setFailed({ why: error instanceof Error ? whyNot(error) : String(error), id });
       return false;
     } finally {
       isGoing.current = false;
       setSending(false);
     }
   };
-  // Words that are gone were sent after all
-  const isOver = failed?.isWritten === true && text === undefined;
-  return { failed: isOver ? undefined : (failed?.why ?? unkept), sending, send };
+  // Another draft means that this one was sent after all
+  return { failed: failed?.id === id ? (failed?.why ?? unkept) : unkept, sending, send };
 }
 
 /** The file somebody comments on, as they see it, and where in it. */

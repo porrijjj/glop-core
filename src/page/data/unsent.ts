@@ -3,7 +3,7 @@
  * closed. While glop can't be reached, it is only here.
  */
 import type { TRPCClient } from '@trpc/client';
-import { together, type Draft as Kept } from '#calls/comments.ts';
+import type { Draft as Kept } from '#calls/comments.ts';
 import { draftId, type DraftId, type ProjectId, type RecordId } from '#calls/shapes/ids.ts';
 import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
@@ -13,11 +13,22 @@ export type Draft = { readonly [Name in 'id' | 'text' | 'spot']?: Kept[Name] | u
 
 type Client = Pick<TRPCClient<Router>, 'drafts' | 'keepDraft'>;
 
+/** What glop has at one place. */
+interface Known {
+  readonly draft: Draft;
+  /** Who wrote it. */
+  readonly was: readonly Kept['from'][];
+}
+/** Those that several windows wrote without knowing of each other stand one below the other. */
+const knownIn = (all: readonly Kept[]): Known => ({
+  draft: { id: all[0]?.id, text: all.map(({ text }) => text).join('\n\n'), spot: all.find(({ spot }) => spot)?.spot },
+  was: all.map(({ from }) => from),
+});
+
 interface Mine {
   readonly draft: Draft;
   readonly from: Kept['from'];
-  /** Who wrote what this window knew there before it wrote itself. */
-  readonly was: Kept['from'] | undefined;
+  readonly was: Known['was'];
   state: 'new' | 'sent' | 'kept';
 }
 
@@ -51,10 +62,12 @@ export class Unsent {
   readonly #of: { readonly project: ProjectId; readonly by: RecordId };
   readonly #window: string = newId();
   #turn = 0;
-  #kept: Readonly<Record<string, Kept>> = {};
+  #kept: ReadonlyMap<string, Known> = new Map();
   /** What glop doesn't have, or doesn't have yet. */
   readonly #here = new Map<string, Mine>();
   readonly #going = new Set<string>();
+  /** What this window has sent. */
+  readonly #sent = new Set<string | undefined>();
   readonly #changes = new EventTarget();
   #failed: string | undefined;
   #isHeard = false;
@@ -66,7 +79,7 @@ export class Unsent {
     addEventListener('pagehide', this.#handOver);
   }
 
-  get = (place: string): Draft | undefined => this.#here.get(place)?.draft ?? this.#kept[place];
+  get = (place: string): Draft | undefined => this.#here.get(place)?.draft ?? this.#kept.get(place)?.draft;
 
   isWritten = (place: string): boolean => isWritten(this.get(place) ?? {});
 
@@ -83,6 +96,12 @@ export class Unsent {
   change(place: string, part: Omit<Draft, 'id'>): void {
     const { id = newId(), text, spot } = this.get(place) ?? {};
     this.#put(place, { id, text, spot, ...part });
+  }
+
+  /** So glop has what is about to be sent as one draft. */
+  gather(place: string): void {
+    this.#sent.add(this.get(place)?.text);
+    if (!this.#here.has(place) && (this.#kept.get(place)?.was.length ?? 0) > 1) this.change(place, {});
   }
 
   /** Closes the box of what was sent at once, unless somebody wrote something else there meanwhile. */
@@ -105,7 +124,7 @@ export class Unsent {
   };
 
   #said(place: string, { draft, from, was }: Mine) {
-    return { ...this.#of, place, draft: keptOf(draft), from, ...(was && { was }) };
+    return { ...this.#of, place, draft: keptOf(draft), from, was: [...was] };
   }
 
   #tell(): void {
@@ -119,8 +138,9 @@ export class Unsent {
       onData: ({ drafts, why }) => {
         this.#failed = why;
         if (why === undefined) {
-          this.#kept = drafts;
-          for (const [place, { state }] of this.#here) if (state === 'kept' && drafts[place]) this.#here.delete(place);
+          this.#kept = new Map(Object.entries(drafts).map(([place, all]) => [place, knownIn(all)]));
+          for (const [place, { state }] of this.#here)
+            if (state === 'kept' && this.#kept.has(place)) this.#here.delete(place);
         }
         this.#tell();
       },
@@ -129,7 +149,8 @@ export class Unsent {
     });
   }
 
-  #put(place: string, draft: Draft, was = this.#here.get(place)?.was ?? this.#kept[place]?.from): void {
+  #put(place: string, draft: Draft): void {
+    const { was } = this.#here.get(place) ?? this.#kept.get(place) ?? { was: [] };
     this.#here.set(place, { draft, was, from: { window: this.#window, turn: (this.#turn += 1) }, state: 'new' });
     this.#tell();
     if (!this.#going.has(place)) void this.#save(place);
@@ -143,9 +164,9 @@ export class Unsent {
     this.#going.add(place);
     const began = performance.now();
     try {
-      const { now, isOther } = await this.#client.keepDraft.mutate(this.#said(place, mine));
+      const { now } = await this.#client.keepDraft.mutate(this.#said(place, mine));
       this.#failed = undefined;
-      if (this.#here.get(place) === mine) this.#settle(place, mine, now, isOther);
+      if (this.#here.get(place) === mine) this.#settle(place, mine, now);
       await pause(Math.min(LONGEST, (performance.now() - began) * CALMER));
     } catch (error) {
       await this.#fail(mine, error);
@@ -155,16 +176,16 @@ export class Unsent {
     void this.#save(place);
   }
 
-  #settle(place: string, mine: Mine, now: Kept | null, isOther: boolean): void {
-    const { draft } = mine;
-    if (now && isOther) {
-      this.#put(place, { ...draft, text: together(draft.text ?? '', now.text) }, now.from);
-      return;
-    }
-    const { [place]: _, ...rest } = this.#kept;
-    this.#kept = now ? { ...rest, [place]: now } : rest;
+  #settle(place: string, mine: Mine, now: readonly Kept[]): void {
+    const kept = new Map(this.#kept);
+    if (now.length > 0) kept.set(place, knownIn(now));
+    else kept.delete(place);
+    this.#kept = kept;
     mine.state = 'kept';
-    if (now || isWritten(draft) || isClosed(draft)) this.#here.delete(place); // all but an empty box
+    // An empty box stays, and so does what only another window has sent, since somebody is still writing here
+    const { text } = mine.draft;
+    if (now.length > 0 || isClosed(mine.draft) || (isWritten(mine.draft) && this.#sent.has(text)))
+      this.#here.delete(place);
     this.#tell();
   }
 

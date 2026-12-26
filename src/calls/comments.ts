@@ -137,8 +137,8 @@ export const drafts = call({
   kind: 'watch',
   help: 'List unsent comments',
   takes: z.strictObject({ ...inProject, by }),
-  /** All of them, by where they are written. None for anybody but the user of this computer. */
-  gives: z.object({ drafts: z.record(z.string(), kept), why: z.string().exactOptional() }),
+  /** All of them, by where they are written. Windows that didn't know of each other can each have one there. None for anybody but the user of this computer. */
+  gives: z.object({ drafts: z.record(z.string(), z.array(kept)), why: z.string().exactOptional() }),
 });
 
 export const keepDraft = call({
@@ -150,11 +150,8 @@ export const keepDraft = call({
     place: words.describe('Where it is written: KIND/RECORD, and what else tells it from others there'),
     draft: draft.nullable().describe('What it says now. None forgets it'),
     from: turn.describe('Who writes this'),
-    was: turn.optional().describe('Who wrote what this window knew there last'),
+    was: z.array(turn).describe('Who wrote what this window knew there'),
   }),
-  /** What is there now. `isOther` when another window wrote it meanwhile. Then nothing was changed. */
-  gives: z.object({ now: kept.nullable(), isOther: z.boolean() }),
+  /** All that is there now, also what another window wrote meanwhile. */
+  gives: z.object({ now: z.array(kept) }),
 });
-
-/** Both stay, one below the other, when two windows wrote in the same place without knowing of each other. */
-export const together = (one: string, other: string): string => `${one}\n\n${other}`;

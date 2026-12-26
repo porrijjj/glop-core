@@ -126,6 +126,15 @@ test('a comment sent twice is saved once, and nobody can use its ID for somethin
   for (const other of others) await expect(asking.comment({ ...sent, ...other })).rejects.toThrow('is already in use');
 });
 
+test('the words of a reply that was saved can still resolve the comment', async () => {
+  const { comment } = await asking.comment({ name: EGGS, text: 'Paid?', ...byAnn });
+  const done = { name: EGGS, comment: comment.id, text: 'Done', draft: newId(), ...byAnn };
+  await asking.reply(done);
+  await asking.reply(done);
+  const { comment: now } = await asking.resolve(done);
+  expect([now.resolved, now.replies.length]).toEqual([true, 2]);
+});
+
 test('a task keeps a copy of what is shown with a comment', async () => {
   const { comment } = await asking.comment({ name: EGGS, files: ['notes/oven.txt', 'https://a.example/b'], ...byAnn });
   expect(comment.files).toMatchObject([{ name: 'oven.txt', bytes: 3 }, { link: 'https://a.example/b' }]);
