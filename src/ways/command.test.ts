@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { z } from 'zod';
-import { bakery, EXTENSION, INSTALLED, shut } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, putProject, shut } from '#backend/calls/sample.ts';
 import { command } from './command.ts';
 import { commandFor } from './command/options.ts';
 import { commands } from './named.ts';
@@ -141,7 +141,7 @@ test('what a choice is for is there before any record has it', async () => {
   const inside = { ...typed, folder };
   await command(['init', 'Pier'], inside, INSTALLED);
   const uses = { id: EXTENSION.id, version: EXTENSION.version, from: 'https://example.com/cakes.zip' };
-  writeFileSync(join(folder, 'glop/project.json'), JSON.stringify({ glop: '0.0.0', name: 'Pier', extensions: [uses] }));
+  putProject(folder, { name: 'Pier', extensions: [uses] });
   const { text } = await command(['choices', 'asset-type'], inside, INSTALLED);
   rmSync(folder, { recursive: true, force: true });
   expect(text).toMatch(/^Asset type\n {2}Cake: \S/u);

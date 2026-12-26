@@ -1,9 +1,9 @@
 /** Reads what the saved files of a project say. */
-import type { z } from 'zod';
 import { tooEarly } from './clock.ts';
 import { assetEvent, taskEvent, type AssetEvent, type TaskEvent } from './events.ts';
 import * as formats from './formats.ts';
 import { idIn } from './ids.ts';
+import type { Format } from './json.ts';
 import { type Files, type Found, type FoundAsset, textsIn } from './look.ts';
 import { word } from './pieces.ts';
 import * as places from './places.ts';
@@ -61,13 +61,13 @@ class Reader {
     this.#files = files;
   }
 
-  one<Of>(format: z.ZodType<Of>, place: string): Of | undefined {
+  one<Of>(format: Format<Of>, place: string): Of | undefined {
     return this.problems.read(format, this.#files, place);
   }
 
   /** Every file by the ID that `named` finds in its place. */
   many<Of>(
-    format: z.ZodType<Of>,
+    format: Format<Of>,
     all: readonly string[],
     named: (place: string) => string | undefined,
   ): [string, string, Of][] {
@@ -85,7 +85,7 @@ class Reader {
 
   /** Without those that somebody deleted. */
   there<Of extends { readonly deleted: boolean }>(
-    format: z.ZodType<Of>,
+    format: Format<Of>,
     all: readonly string[],
     named: (place: string) => string | undefined,
   ): Map<string, Of> {
@@ -94,7 +94,7 @@ class Reader {
 
   /** In the order of their names, which is the one that counts. */
   events<Event extends { readonly what: string; readonly happened_at?: string }>(
-    format: z.ZodType<Event>,
+    format: Format<Event>,
     { place, files }: Found,
   ): Placed<Event>[] {
     const all = this.many(
@@ -133,11 +133,7 @@ class Reader {
 const nameOf = (place: string) => /([^/]+)\.json$/u.exec(place)?.[1];
 /** The ID that a file is called after, unless nothing can have that. */
 const wordOf = (place: string) => word.safeParse(nameOf(place)).data;
-/** What a project is called, without looking at anything else in it. */
-export const nameIn = (root: string): string | undefined =>
-  new Problems().read(formats.project, textsIn(root), places.PROJECT)?.name;
-
-/** The properties that a project adds to records, the same way. */
+/** The properties that a project adds to records, without looking at anything else in it. */
 export const propertiesIn = (root: string): formats.Properties['properties'] =>
   new Problems().read(formats.properties, textsIn(root), places.PROPERTIES)?.properties ?? [];
 

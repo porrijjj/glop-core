@@ -1,7 +1,7 @@
 /** Which projects there are on this computer, and where. */
+import { nameIn, whyOtherIn } from '#backend/files/in-any.ts';
 import { know } from '#backend/files/known.ts';
 import { isProject } from '#backend/files/look.ts';
-import { nameIn } from '#backend/files/read.ts';
 import { Refused } from './refusal.ts';
 
 export interface Folder {
@@ -57,6 +57,8 @@ export class Folders {
       isMissing: !isProject(folder),
     }));
   }
+
+  whyOther = (id: string): string | undefined => whyOtherIn(this.of(id));
 
   /** Somebody can move or delete one while glop runs. */
   refuseMissing(id: string): void {

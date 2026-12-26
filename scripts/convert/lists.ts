@@ -3,7 +3,7 @@ import { ATTRIBUTES, keepingLineEndings } from '#backend/files/attributes.ts';
 import * as formats from '#backend/files/formats.ts';
 import { writtenApart } from '#backend/files/json.ts';
 import * as places from '#backend/files/places.ts';
-import { OLDEST } from '#backend/files/version.ts';
+import { GENERATION } from '#backend/files/generation.ts';
 import { careful } from './careful.ts';
 import { faceOf } from '#backend/rules/team.ts';
 import { userColor } from '#calls/shapes/records.ts';
@@ -39,7 +39,7 @@ function addTags(tags: NonNullable<OldProject['tags']>, { files, problems }: New
 export function addLists({ name, team, tags, shared, assets }: OldProject, people: People, made: New): void {
   const { files, problems } = made;
   const areas = [...new Set(Array.from(assets.values(), ({ said }) => said.area))].toSorted();
-  const extensions = areas.map((id) => ({ id, version: OLDEST }));
+  const extensions = areas.map((id) => ({ id, version: '0.0.0' }));
   // Before, each was for every epic and task
   const properties = (shared.properties ?? []).map((one) =>
     Object.assign({}, one, { types: ['epic', 'task'] }),
@@ -50,7 +50,7 @@ export function addLists({ name, team, tags, shared, assets }: OldProject, peopl
     files.set(places.PROPERTIES, writtenApart(formats.properties, { properties }));
   });
   careful('dashboard.json', problems, () => {
-    files.set(places.PROJECT, writtenApart(formats.project, { glop: OLDEST, name, extensions }));
+    files.set(places.PROJECT, writtenApart(formats.project, { generation: GENERATION, name, extensions }));
   });
   careful('team.json', problems, () => {
     for (const one of team) {

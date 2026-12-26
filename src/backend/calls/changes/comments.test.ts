@@ -108,7 +108,7 @@ test('what happened last counts, also after a clock that was an hour fast', asyn
   const { comment } = await asking.comment({ name: EGGS, text: 'Fresh?', ...byAnn });
   const { path } = await asking.show({ name: EGGS });
   const early = places.eventAt(String(path), new Date(Date.now() + 3_600_000), newId());
-  put(root, early, JSON.stringify({ what: 'commented', answers: comment.id, resolved: true }));
+  put(root, early, JSON.stringify({ format: 1, what: 'commented', answers: comment.id, resolved: true }));
   const { comment: now } = await asking.reopen({ name: EGGS, comment: comment.id, ...byAnn });
   expect([now.resolved, now.replies.map((one) => one.resolved)]).toEqual([false, [true, false]]);
   expect(Date.now() - Date.parse(String(now.replies[1]?.at))).toBeLessThan(60_000); // it still says when it really was

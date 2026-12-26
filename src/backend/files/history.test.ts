@@ -257,7 +257,7 @@ test('whoever hands in the same without knowing of it made it too, whichever cam
   expect(reviews.map((one) => one?.who.by)).toEqual(['Cy', 'Cy']);
 });
 
-const allowed = (path: string) => assetEvent.safeParse(handIn('bake', ANN, file(path, 'a'))).success;
+const allowed = (path: string) => assetEvent.says.safeParse(handIn('bake', ANN, file(path, 'a'))).success;
 
 test('a name that some system has no file for is refused', () => {
   const names = [
@@ -278,7 +278,7 @@ test('a name that some system has no file for is refused', () => {
 
 test('a comment keeps a spot that only the type of its file understands', () => {
   const seen = { step: 'ideas', path: 'level.json', sha256: 'a'.repeat(64), spot: { tile: [3, 4] } };
-  const event = assetEvent.parse({ what: 'commented', text: 'Too steep.', file: seen });
+  const event = assetEvent.says.parse({ what: 'commented', text: 'Too steep.', file: seen });
   const events = saidNow([Object.assign({ id: '1', at: new Date(0), order: new Date(0) }, event)]);
   expect(commentsOf({ events })[0]?.file).toEqual(seen);
 });

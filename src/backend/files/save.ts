@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Change } from './change.ts';
 import { type Fingerprints, ofDownloaded } from './fingerprints.ts';
-import { needOldest, refuseNewer, refuseUnknown } from './fits.ts';
+import { refuseOther, refuseUnknown } from './fits.ts';
 import { aside, atOnce, type Flushing } from './flushed.ts';
 import { BRIEFLY, Lock, locked, PATIENCE } from './lock.ts';
 import { PROJECT } from './places.ts';
@@ -43,17 +43,17 @@ function known<Of>(fingerprints: Fingerprints | undefined, work: () => Of): Of {
 type Work<Of> = (change: Change, changes: number | undefined) => Of;
 
 function* saving<Of>(root: string, work: Work<Of>, patience: number, fingerprints?: Fingerprints): Flushing<Of> {
+  const says = () => readFileSync(join(root, PROJECT), 'utf8');
+  refuseOther(says); // before anything is written for the lock
   const lock = new Lock(root, patience);
   let isChanged = true; // until it is known that nothing was
   try {
-    const says = () => readFileSync(join(root, PROJECT), 'utf8');
-    refuseNewer(says);
+    refuseOther(says); // Git can have brought another one meanwhile
     const isSettled = settle(root);
     isChanged = isSettled;
     refuseUnknown(says);
     const all = new Change(root, ofDownloaded(root, fingerprints?.of));
     const result = known(fingerprints, () => work(all, isSettled ? undefined : lock.changes));
-    needOldest(says, all);
     if (all.copies.length + all.writes.length > 0) {
       isChanged = true;
       yield* writeAll(root, all.copies, all.writes);

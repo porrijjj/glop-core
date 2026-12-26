@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { know } from '#backend/calls/at-home.ts';
 import { findExtensions } from '#backend/calls/installed.ts';
 import { Here } from '#backend/calls/here.ts';
-import { bakery, EXTENSION, INSTALLED, newProject, put, remove, zipOf } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, newProject, put, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 
 const REPO = 'https://github.com/bakers/pies';
@@ -92,7 +92,7 @@ test('an extension in a folder counts from its first day on, and so does each ch
     { id: 'pies', version: '1.2.0' },
     { id: 'cakes', version: '1.0.0', from },
   ];
-  put(project.root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions: needs }));
+  putProject(project.root, { extensions: needs });
   const some = await run('install');
   expect(some).toContain('Extension pies is not installed. No download URL is recorded in this project');
   expect(some).toContain('Installed Cakes 1.2.0 (cakes)'); // though the first one could not be
@@ -164,11 +164,7 @@ test('a new version takes the place of the old one only when it is whole', async
 test('one from somewhere else, or an older one, takes the place of another only when somebody says so', async () => {
   const other = bakery();
   know(home, other.root);
-  put(
-    other.root,
-    'glop/project.json',
-    JSON.stringify({ glop: '0.0.0', name: 'Other', extensions: [{ id: 'pies', version: '1.2.0' }] }),
-  );
+  putProject(other.root, { name: 'Other', extensions: [{ id: 'pies', version: '1.2.0' }] });
   const at = join(folder, 'pies.zip');
   const zip = (version: string) => {
     writeFileSync(

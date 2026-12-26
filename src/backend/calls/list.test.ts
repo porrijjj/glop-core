@@ -3,7 +3,7 @@ import { INSTALLED } from '#backend/cache/sample-extension.ts';
 import { RandomProject } from '#backend/cache/sample.ts';
 import { extensionsIn, finding } from './installed.ts';
 import * as formats from '#backend/files/formats.ts';
-import { fill, put, remove, taskNamed } from '#backend/files/sample.ts';
+import { fill, put, remove, taskNamed, putProject } from '#backend/files/sample.ts';
 import { Asking } from './ask-all.ts';
 import { Here } from './here.ts';
 import { does } from './list.ts';
@@ -43,7 +43,7 @@ test.each(['art/../.env', '/etc/passwd', 'C:/a.txt'])('nobody gets a file outsid
   await expect(new Asking(here, 'bakery').file({ path })).rejects.toThrow('use a project-relative path');
 });
 
-const isListed = (path: string) => formats.task.safeParse({ ...taskNamed('Eggs'), files: [{ path }] }).success;
+const isListed = (path: string) => formats.task.says.safeParse({ ...taskNamed('Eggs'), files: [{ path }] }).success;
 test('nobody can list a file of Git', () => {
   const all = [
     '.git/config',
@@ -69,19 +69,19 @@ test('whoever watches hears of a change, and why nobody can look any more', asyn
   const first = await all.next();
   made.change();
   const extensions = [{ id: 'cakes', version: '0.0.0' }];
-  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions }));
+  putProject(root, { name: 'Other', extensions });
   const now = await here.look('bakery');
   const second = await all.next();
-  put(root, 'glop/project.json', JSON.stringify({ glop: '900.0.0' }));
-  await expect(here.look('bakery')).rejects.toThrow('requires glop 900.0.0');
+  put(root, 'glop/project.json', JSON.stringify({ format: 9, generation: 900 }));
+  await expect(here.look('bakery')).rejects.toThrow('saved by a newer glop');
   const third = await all.next();
   await all.return?.();
-  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Other', extensions }));
+  putProject(root, { name: 'Other', extensions });
   await here.look('bakery');
   expect(second.value).toEqual({ project: 'bakery', version: expect.any(String) as unknown });
   // What was measured meanwhile makes a newer one
   expect(second.value).toSatisfy(({ version }: { version: string }) => numberOf(version) >= numberOf(now));
-  const why = expect.stringContaining('requires glop 900.0.0') as unknown;
+  const why = expect.stringContaining('saved by a newer glop') as unknown;
   expect(third.value).toEqual({ project: 'bakery', version: null, why });
   expect(first.value).not.toEqual(second.value);
 });
@@ -98,7 +98,7 @@ test('a list says at once which file stands for a record, and after a while what
   const cover = async () => (await asking.show({ name: 'Knead' })).row.cover;
   expect(await cover()).toMatchObject({ name: 'Dough', type: 'cakes/recipe', preview: null });
   await expect.poll(cover).toMatchObject({ seconds: 'flour'.length });
-  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions: [] }));
+  putProject(root, {});
   await here.look('bakery');
   expect(await cover()).toBeUndefined(); // since only the extensions that a project uses count
 });

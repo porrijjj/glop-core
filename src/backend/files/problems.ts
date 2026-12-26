@@ -1,6 +1,5 @@
 /** Collects what is wrong with saved files, so one of them never hides another. */
-import type { z } from 'zod';
-import { read, Unreadable } from './json.ts';
+import { type Format, read, Unreadable } from './json.ts';
 import type { Files } from './look.ts';
 
 export interface Problem {
@@ -25,7 +24,7 @@ export class Problems {
   }
 
   /** What a file says, or nothing when nobody can use it before it is corrected. */
-  read<Of>(format: z.ZodType<Of>, files: Pick<Files, 'text'>, place: string): Of | undefined {
+  read<Of>(format: Format<Of>, files: Pick<Files, 'text'>, place: string): Of | undefined {
     try {
       return read(format, files.text(place), (why) => {
         this.add(place, why);

@@ -74,7 +74,7 @@ test('an event corrected by hand is found by the first look of the glop that ans
     await first(new Looks());
     await first(new Looks({ isThorough: true }));
     for (const event of [...look(root).files.keys()].filter((place) => place.includes(id)))
-      put(root, event, JSON.stringify({ what: 'commented', text: 'Sweetened' }));
+      put(root, event, JSON.stringify({ format: 1, what: 'commented', text: 'Sweetened' }));
     await first(new Looks());
     expect(project.ask(says)).toContain('salty');
     await first(new Looks({ isThorough: true }));

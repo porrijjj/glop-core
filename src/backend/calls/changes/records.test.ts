@@ -14,7 +14,7 @@ beforeAll(() => {
     { id: 'priority', name: 'Priority', types: ['epic', 'task'], kind: 'choice', choices },
     { id: 'eggs', name: 'Eggs', types: ['task'], kind: 'number' },
   ];
-  put(root, 'glop/properties.json', JSON.stringify({ properties }));
+  put(root, 'glop/properties.json', JSON.stringify({ format: 1, properties }));
   put(root, 'notes/oven.txt', 'Hot');
 });
 afterAll(end);

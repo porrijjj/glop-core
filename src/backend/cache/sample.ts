@@ -24,7 +24,7 @@ export class RandomProject {
   constructor(seed: number) {
     this.#random = new Random(seed);
     addProject(this.root, EXTENSION.id);
-    this.#write(places.STATUSES, statusesWith('Doing'));
+    this.#putStatuses('Doing');
     fill(this.root, (all) => {
       addUser(all, 'Ann', ANN);
     });
@@ -55,8 +55,8 @@ export class RandomProject {
     ])();
   }
 
-  #write(place: string, value: object): void {
-    put(this.root, place, JSON.stringify(value));
+  #putStatuses(doing: string): void {
+    put(this.root, places.STATUSES, JSON.stringify({ format: formats.statuses.number, ...statusesWith(doing) }));
   }
 
   #sample = (): Sample => this.#random.one(this.#samples);
@@ -203,7 +203,7 @@ export class RandomProject {
   };
 
   readonly #renameStatus = (): void => {
-    this.#write(places.STATUSES, statusesWith(`Doing ${this.#count}`));
+    this.#putStatuses(`Doing ${this.#count}`);
   };
 
   readonly #hire = (): void => {

@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
 import * as formats from './formats.ts';
+import { GENERATION } from './generation.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
-import { OLDEST } from './version.ts';
 import { readAsset, readTask, type SavedAsset, type SavedTask } from './read.ts';
 
 export const ANN = newId();
@@ -74,10 +74,14 @@ export const linkOut = (root: string, from: string): string => {
 export const rename = (root: string, from: string, to: string): void => {
   renameSync(join(root, from), join(root, to));
 };
-/** Says what the project is, without which nothing can be saved. `ids` are those of its extensions. */
+/** Says what the project is, without which nothing can be saved. */
+export const putProject = (root: string, { name = 'Bakery', extensions = [] }: Partial<formats.Project>): void => {
+  const says = { format: formats.project.number, generation: GENERATION, name, extensions };
+  put(root, places.PROJECT, JSON.stringify(says, undefined, 2));
+};
+/** `ids` are those of its extensions. */
 export const addProject = (root: string, ...ids: readonly string[]): void => {
-  const extensions = ids.map((id) => ({ id, version: OLDEST }));
-  put(root, places.PROJECT, JSON.stringify({ glop: OLDEST, name: 'Bakery', extensions } satisfies formats.Project));
+  putProject(root, { extensions: ids.map((id) => ({ id, version: '0.0.0' })) });
 };
 
 export const addUser = (all: Change, name: string, id = newId()): void => {

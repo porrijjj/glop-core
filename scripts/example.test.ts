@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { Asking } from '#backend/calls/ask-all.ts';
 import { Here } from '#backend/calls/here.ts';
 import { wrongFiles } from '#backend/extensions/file-types.ts';
-import { put } from '#backend/files/sample.ts';
+import { put, putProject } from '#backend/files/sample.ts';
 import { copyExample, EXAMPLE } from './example.ts';
 import { own } from './own.ts';
 
@@ -87,7 +87,7 @@ test('a view of an extension stands in the tab that names it, where it wants to,
   expect(await release()).toMatchObject({ views, first: 'flags/pennants', named: ['release'], notices: [] });
   expect((await asking.find({ tab: 'tasks/release' })).uses.group).toBe('status');
 
-  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Saltport', extensions: [] }));
+  putProject(root, { name: 'Saltport' });
   await here.look('game');
   const { notices, ...tab } = await release();
   expect(tab).toMatchObject({ views: ['list', 'grid', 'table', 'board'], first: 'board', named: [] });

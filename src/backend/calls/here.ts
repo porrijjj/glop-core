@@ -138,6 +138,7 @@ export class Here {
     let project = known;
     try {
       this.#folders.refuseMissing(id);
+      this.#refuseOther(id);
       project ??= new Project(id, folder, this.#finds);
       const last = known?.version();
       const version = await this.#seen.aside(project, folder, known ? undefined : (share) => this.#read.set(id, share));
@@ -158,6 +159,14 @@ export class Here {
     } finally {
       this.#read.delete(id);
     }
+  }
+
+  /** One that another glop saved is closed as well when it was open, so that nothing is written there any more. */
+  #refuseOther(id: string): void {
+    const why = this.#folders.whyOther(id);
+    if (why === undefined) return;
+    this.#letGo(id);
+    throw new Refused(why);
   }
 
   /** How much of it is read, while that is the first time. */
