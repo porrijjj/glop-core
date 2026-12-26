@@ -8,7 +8,7 @@ import { addressFor } from '#ways/open.ts';
 const NOBODY = -102;
 
 /** The project somebody opened last. None when none of them is there any more. */
-const lastOn = (home: string) => knownOn(home).find(({ folder }) => isProject(folder))?.folder;
+const lastOn = (home: string) => knownOn(home).saved.find(({ folder }) => isProject(folder))?.folder;
 
 /** Gives what opens the project in a folder, or the last one without it. `starts` starts a glop when there is none. */
 export function shownBy(window: BrowserWindow, home: string, starts: () => void) {

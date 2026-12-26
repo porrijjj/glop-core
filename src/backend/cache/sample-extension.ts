@@ -10,6 +10,7 @@ import { setupOf } from './setup.ts';
 
 /** What the extension that brings its asset types says. */
 export const EXTENSION = {
+  format: 1,
   id: 'cakes',
   name: 'Cakes',
   version: '1.2.0',
@@ -57,7 +58,7 @@ export const EXTENSION = {
       evidence: false,
     },
   ],
-} satisfies SavedExtension;
+} satisfies SavedExtension & { readonly format: number };
 /** That extension on somebody's computer. `other` is what it says besides or instead. */
 export const installed = (other: object = {}): InstalledExtension =>
   extensionIn(EXTENSION.id, '/made-up/cakes', JSON.stringify({ ...EXTENSION, ...other }));

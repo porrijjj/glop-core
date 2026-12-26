@@ -33,7 +33,7 @@ const Old = ({ children }: { children: ReactNode }) => (
   </output>
 );
 
-function Notices({ notices }: { notices: readonly string[] }) {
+export function Notices({ notices }: { notices: readonly string[] }) {
   if (notices.length === 0) return null;
   return (
     <details className="mx-side mt-3 max-h-2/5 flex-none overflow-auto text-amber">

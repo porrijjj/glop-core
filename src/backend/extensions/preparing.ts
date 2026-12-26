@@ -50,10 +50,10 @@ function markOf(extension: InstalledExtension): string | undefined {
   return hashOf(Buffer.from(JSON.stringify(steps)));
 }
 
-const knownMark = (home: string, folder: string) => list.read(home)?.find((one) => one.folder === folder)?.prepared;
+const knownMark = (home: string, folder: string) => list.read(home).find((one) => one.folder === folder)?.prepared;
 
 const change = (home: string, folder: string, work: (one: Known) => Known) =>
-  list.change(home, (all = []) => all.map((one) => (one.folder === folder ? work(one) : one)));
+  list.change(home, (all) => all.map((one) => (one.folder === folder ? work(one) : one)));
 
 const forget = (home: string, folder: string) =>
   change(home, folder, (one) => {

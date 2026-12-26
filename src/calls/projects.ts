@@ -21,6 +21,8 @@ export const projects = call({
         state: z.enum(['ready', 'reading', 'missing']),
       }),
     ),
+    /** What somebody has to correct on this computer, one sentence each. */
+    notices: z.array(z.string()),
   }),
 });
 

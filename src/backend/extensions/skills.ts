@@ -4,6 +4,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Unreadable } from '#backend/files/json.ts';
 import { whyNot } from '#backend/files/saving.ts';
 import { typedFor, withGuide } from './guides.ts';
 import { findExtensions } from './installed.ts';
@@ -88,7 +89,13 @@ function writeIn(all: string, wanted: ReadonlyMap<string, string>): Written {
 
 /** Makes them say what is installed now. Gives what somebody should know, one sentence each. */
 export function writeSkills(home: string): string[] {
-  const wanted = wantedOn(home);
+  let wanted: ReturnType<typeof wantedOn>;
+  try {
+    wanted = wantedOn(home);
+  } catch (error) {
+    if (error instanceof Unreadable) return [`Could not install agent skill: ${error.message}`];
+    throw error;
+  }
   const all = PLACES.map((place) => join(home, place)).map((place) => ({ place, done: writeIn(place, wanted) }));
   const added = Map.groupBy(
     all.filter(({ done }) => done.added.length > 0),

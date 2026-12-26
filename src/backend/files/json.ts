@@ -4,16 +4,25 @@ import { inWords, reasons } from './reasons.ts';
 
 /** What a kind of file has to say. */
 export interface Format<Of> {
-  /** How this glop reads it, which the file says first, as its `format`. None for one that isn't in a project. */
+  /** How this glop reads it, which the file says first, as its `format`. None to read what a file says in any. */
   readonly number?: number;
   readonly says: z.ZodType<Of>;
 }
-/** One that is in a project. */
+/** One that says it. */
 export const saved = <Of>(number: number, says: Of) => ({ number, says });
 
 /** Nobody can use this file. The message says why, in a line for each reason. */
 export class Unreadable extends Error {
   override name = 'Unreadable';
+}
+
+/** Another glop saved it, or can have done so. Nothing is wrong with it then, so nobody has to correct or delete it. */
+export class OtherFormat extends Unreadable {
+  override name = 'OtherFormat';
+}
+/** It doesn't say its format, so nobody knows who saved it. */
+export class NoFormat extends OtherFormat {
+  override name = 'NoFormat';
 }
 
 const CONFLICT = /^(?:<{7}|={7}|>{7})(?: |$)/mu;
@@ -37,13 +46,13 @@ export function parsed(content: string): unknown {
 }
 
 /** Takes the number off what a file says. Another one is refused before anybody looks at the rest, which then only seems to be wrong. */
-function withoutNumber(value: unknown, number: number): unknown {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+export function withoutNumber(value: unknown, number: number): unknown {
+  if (typeof value !== 'object' || value === null) return value;
   const { format, ...rest } = value as { readonly format?: unknown };
   if (format === number) return rest;
-  if (format === undefined) throw new Unreadable(`missing format; expected format ${number}`);
+  if (format === undefined) throw new NoFormat(`missing format; expected format ${number}`);
   if (typeof format !== 'number' || !Number.isInteger(format)) throw new Unreadable('format must be a whole number');
-  throw new Unreadable(
+  throw new OtherFormat(
     format > number
       ? 'requires a newer version of glop; update glop'
       : 'uses an older format that this version of glop cannot read',

@@ -2,7 +2,7 @@
 import { pictureOf } from '#backend/cache/made/picture.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import { teamIn } from '#backend/files/team.ts';
-import { knownOn, youOn } from '#backend/files/you.ts';
+import { knownOn, triedYou, type You, youOn } from '#backend/files/you.ts';
 import type { User } from '#backend/rules/team.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
@@ -19,19 +19,20 @@ export const shownUser = ({ id, name, type: userType, color }: Drawn) => ({
   face: face.parse(pictureOf({ id, name, type: userType, ...(color !== undefined && { color }) })),
 });
 
-const youHere = (home: string) => {
-  const you = youOn(home);
-  return you ? shownUser({ ...you, type: 'person' }) : null;
-};
+const shownYou = (you: You | undefined) => (you ? shownUser({ ...you, type: 'person' }) : null);
 
 export const projects = (here: Here): Promise<Given<(typeof calls.projects)['gives']>> =>
-  Promise.resolve({ you: youHere(here.home), projects: here.all() });
+  Promise.resolve(here.whyLost()).then((why) => ({
+    you: shownYou(youOn(here.home)),
+    projects: here.all(),
+    notices: why === undefined ? [] : [why],
+  }));
 
 /** The users of a project, and the one who uses this computer. Once that one is on the team, they are called what they are called there. */
 export function teamAndYou(team: readonly User[], home: string) {
   const users = team.map(shownUser);
-  const you = youHere(home);
-  return { users, you: users.find(({ id }) => id === you?.id) ?? you };
+  const { you, why } = triedYou(home);
+  return { users, you: users.find(({ id }) => id === you?.id) ?? shownYou(you), whyNoYou: why };
 }
 
 /**

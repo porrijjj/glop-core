@@ -5,7 +5,7 @@ import { format } from 'oxfmt';
 import { parse } from 'yaml';
 import STYLE from '#.oxfmtrc.json' with { type: 'json' };
 import type { ForAssets } from '#backend/files/for-assets.ts';
-import { EXTENSION, extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
+import { EXTENSION, extensionFormat, extensionIn, type InstalledExtension } from '#backend/files/extension.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { json, jsonIf, textOf, Wrong } from './old-files.ts';
 import { extensionFrom } from './extension.ts';
@@ -30,7 +30,7 @@ function aboutIn(file: string): string | undefined {
 
 function read(file: string): InstalledExtension & { readonly text: string } {
   if (!existsSync(file) || basename(file) !== 'area.json') throw new Wrong(`${file} is not the area.json of an area`);
-  const text = JSON.stringify(extensionFrom(textOf(file), aboutIn(file)));
+  const text = JSON.stringify({ format: extensionFormat.number, ...extensionFrom(textOf(file), aboutIn(file)) });
   const { id } = json(file) as { readonly id: string };
   return { ...extensionIn(id, dirname(file), text), text };
 }

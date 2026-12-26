@@ -54,7 +54,7 @@ export function refuseAnother(
   { project, command }: { readonly project: string | undefined; readonly command: string },
 ): void {
   const { id, name, version = '' } = extension;
-  const known = list.read(home)?.find((one) => one.id === id);
+  const known = list.read(home).find((one) => one.id === id);
   const now = findExtensions(home)().find((one) => one.id === id);
   if (!known || !now) return;
   const isBack = known.from !== undefined && now.version !== undefined && isOlder(version, now.version);

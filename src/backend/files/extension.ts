@@ -7,13 +7,15 @@ import { address } from '#calls/shapes/address.ts';
 import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems } from './for-page.ts';
-import { parsed, Unreadable } from './json.ts';
+import { NoFormat, OtherFormat, parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
 import { command, OWN_FILE } from './run.ts';
 import { isOlder, VERSION } from './version.ts';
 
 export const EXTENSION = 'extension.json';
+/** It rises when an `extension.json` that somebody wrote already would stop being valid or mean something else. `needs` says the rest. */
+const FORMAT = 1;
 const GLOP = 'glop';
 /** The guides that glop brings, which people read by these names. */
 export const OWN_GUIDES: readonly string[] = ['start', 'making', 'reviewing', 'extending'];
@@ -67,6 +69,7 @@ const extension = z
         });
   });
 export type SavedExtension = z.infer<typeof extension>;
+export const extensionFormat = saved(FORMAT, extension);
 
 /** An extension on this computer. */
 export interface InstalledExtension extends ForPage {
@@ -104,12 +107,15 @@ export const nothingIn = (id: string, folder: string): InstalledExtension => ({
   problems: [],
 });
 
-/** Only this, since a newer glop can have changed everything else. */
+/** Only this, since anything else can be newer than this glop. */
 const NEEDS = z.looseObject({ name: text, needs: z.array(z.looseObject({ id: z.string(), version })) });
+
+/** What it says in the format of this glop, which comes before every field in it. */
+const inOurs = (content: string) => withoutNumber(parsed(content), FORMAT);
 
 /** One that only a newer glop understands, whatever else is in it. */
 function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | undefined {
-  const { data } = NEEDS.safeParse(parsed(content));
+  const { data } = NEEDS.safeParse(inOurs(content));
   const needs = data?.needs.find(({ id }) => id === GLOP)?.version;
   return data && needs !== undefined && isOlder(VERSION, needs)
     ? { name: data.name, why: `${data.name} requires glop ${needs} or newer (current: ${VERSION}). Update glop` }
@@ -118,19 +124,22 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
 
 /** What an extension calls itself. None when glop can't use that. */
 export const idIn = (content: string): string | undefined =>
-  z.looseObject({ id: about.id }).safeParse(parsed(content)).data?.id;
+  z.looseObject({ id: about.id }).safeParse(inOurs(content)).data?.id;
 
 /** `content` is what the file of the extension `id` says, which is in `folder`. */
 export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
   const none = nothingIn(id, folder);
   const problems = new Problems();
   const place = `${folder}/${EXTENSION}`;
-  const readable = (): SavedExtension | undefined => problems.read({ says: extension }, { text: () => content }, place);
+  const readable = (): SavedExtension | undefined => problems.read(extensionFormat, { text: () => content }, place);
   try {
     const known = newer(content);
     if (known) return { ...none, ...known };
   } catch (error) {
-    if (!(error instanceof Unreadable)) throw error; // which `readable` says as well
+    if (!(error instanceof Unreadable)) throw error;
+    // The one who uses it can't correct that. Anything else `readable` says as well
+    if (error instanceof OtherFormat && !(error instanceof NoFormat))
+      return { ...none, why: `Cannot read extension ${id}: ${error.message}` };
   }
   const said = readable();
   const all = problems.all.map(({ why }) => why);

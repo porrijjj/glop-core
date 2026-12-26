@@ -140,7 +140,7 @@ test('a page opens or makes a project only in a folder that somebody chose', asy
   const id = basename(empty);
   expect(await change('init', 'chosen')).toMatchObject({ result: { data: { project: id, name: id } } });
   expect(await change('open', 'chosen')).toMatchObject({ result: { data: { project: id } } });
-  expect(knownOn(here.home)[0]).toMatchObject({ id });
+  expect(knownOn(here.home).saved[0]).toMatchObject({ id });
 });
 
 test('what glop refuses says why, and nothing about its code', async () => {

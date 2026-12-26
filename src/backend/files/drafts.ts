@@ -1,7 +1,7 @@
 /** What the user of this computer writes and hasn't sent. It is in no project, where it would end up in Git. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { AtHome } from './at-home.ts';
+import { ListAtHome } from './at-home.ts';
 import { idFor } from './ids.ts';
 import { anything, id, moment, text } from './pieces.ts';
 
@@ -18,7 +18,7 @@ type Place = Readonly<z.infer<typeof place>>;
 
 const one = place.extend({ draft, from: turn, at: moment });
 type One = Readonly<z.infer<typeof one>>;
-const drafts = new AtHome('drafts.json', z.array(one));
+const drafts = new ListAtHome('drafts.json', 'drafts', 1, one);
 
 export const draftsChanged = drafts.changed;
 
@@ -37,7 +37,7 @@ const wasSent = (at: string, own: Draft, isSaved: IsSaved) =>
 /** Nobody comes back to one after 90 days, and its record or its project can be gone. */
 const LONGEST = 90 * 86_400_000;
 /** Those that were not sent. */
-const left = (all: readonly One[] = [], project: string, isSaved: IsSaved) =>
+const left = (all: readonly One[], project: string, isSaved: IsSaved) =>
   all.filter(
     (own) =>
       Date.now() - Date.parse(own.at) < LONGEST && !(own.project === project && wasSent(own.place, own.draft, isSaved)),

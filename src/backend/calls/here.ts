@@ -64,6 +64,11 @@ export class Here {
     return this.#folders.remember(this.home, folder);
   }
 
+  /** Why some projects of this computer can be missing here. */
+  whyLost(): string | undefined {
+    return this.#folders.whyLost(this.home);
+  }
+
   /** Lets the page open this folder. It can't name one itself, or it could reach any folder of this computer. */
   choose(folder: Folder): void {
     this.#folders.choose(folder);

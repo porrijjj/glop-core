@@ -1,5 +1,4 @@
 import { entriesFor } from '#backend/files/entries.ts';
-import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { FileType } from '#backend/files/file-type.ts';
 import type { Brought } from '#backend/files/for-page.ts';
 import type { Look, Mark } from '#backend/files/look.ts';
@@ -7,12 +6,10 @@ import type { Contents } from './contents.ts';
 import type { Media } from './media.ts';
 import type { Setup } from './setup.ts';
 import type { Texts } from './texts.ts';
+import type { AllInstalled } from './wanted.ts';
 
 /** What there is on this computer. A project only has what it uses. */
-export interface Installed extends Brought {
-  /** Those that come with glop too, which a project can also list. */
-  readonly extensions: readonly InstalledExtension[];
-}
+export interface Installed extends Brought, AllInstalled {}
 /** Somebody can install something while a project is open. */
 export type Finds = () => Installed;
 
