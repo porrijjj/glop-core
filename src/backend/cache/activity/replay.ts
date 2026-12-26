@@ -1,5 +1,5 @@
 /** Goes through everything that happened to an asset, and says after each event where its steps stood. */
-import type { ExtensionHere } from '#backend/cache/setup.ts';
+import type { ExtensionHere, Setup } from '#backend/cache/setup.ts';
 import { assetAfter } from '#backend/files/current.ts';
 import { History } from '#backend/files/history.ts';
 import type { SavedAsset } from '#backend/files/read.ts';
@@ -31,7 +31,7 @@ export interface Moment {
   readonly history: History;
 }
 
-export function* replay(saved: SavedAsset, { types }: ExtensionHere): Generator<Moment> {
+export function* replay(saved: SavedAsset, { types }: ExtensionHere, { team }: Pick<Setup, 'team'>): Generator<Moment> {
   const type = types.get(saved.text.type);
   const history = new History();
   let before = NOTHING;
@@ -46,7 +46,7 @@ export function* replay(saved: SavedAsset, { types }: ExtensionHere): Generator<
   function standing(): Then {
     if (!type) return NOTHING;
     try {
-      const { asset } = assetAfter(type, saved, history);
+      const { asset } = assetAfter(type, saved, team, history);
       const steps = workflowThen(type, asset);
       const own = Array.from(steps);
       return {

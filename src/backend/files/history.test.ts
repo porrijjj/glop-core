@@ -1,5 +1,7 @@
 /** What a step comes to after what happened to it. */
 import { expect, test } from 'vitest';
+import { isMaker } from '#backend/rules/report.ts';
+import type { Step } from '#backend/rules/shapes.ts';
 import { type AssetEvent, assetEvent } from './events.ts';
 import { History } from './history.ts';
 import { commentsOf } from './now.ts';
@@ -152,7 +154,12 @@ const iceOn = (bake: string) => ({ ...review, results: [], step: 'ice', hand_in:
 
 test('a review counts as long as its step is built on the same', () => {
   const [base, other] = [handIn('bake', ANN, file('base.txt', 'a')), handIn('bake', ANN, file('base.txt', 'b'))];
-  const today = { revisions: new Map([['ice', 'now']]), below: new Map([['ice', ['bake']]]), required: new Map() };
+  const today = {
+    revisions: new Map([['ice', 'now']]),
+    below: new Map([['ice', ['bake']]]),
+    required: new Map(),
+    isMaker: () => false,
+  };
   /** The revision its report is about. The rules only take the one of today. */
   const about = (...more: readonly AssetEvent[]) =>
     after(base, handIn('ice', ANN, file('ice.txt', 'c')), iceOn('0'), ...more).step('ice', today).report?.revision;
@@ -207,21 +214,47 @@ test('two people who find the same are answered by one result, whoever was first
   expect(outcomes(salty, better(1), { ...salty, follows: ['2'] })).toEqual(['fail']); // found by somebody who knew of both
 });
 
+const today = {
+  revisions: new Map(),
+  below: new Map([['bake', []]]),
+  required: new Map([['bake', ['taste']]]),
+  isMaker: (made: Pick<Step, 'maker' | 'other_makers'>, name: string) => isMaker([], made, name),
+};
+
+/** The review that counts after these events. */
+const counting = (...events: readonly AssetEvent[]) => after(...events).step('bake', today).report?.review;
+
 test('an approval that saw less takes nothing from one that saw all, whichever came last', () => {
-  const today = { revisions: new Map(), below: new Map([['bake', []]]), required: new Map([['bake', ['taste']]]) };
   const all = { ...review, who: BO };
   const [crust, less] = [{ ...salty, outcome: 'open', where: 'crust' } as const, reviewed('1')];
-  const approvedBy = (...events: readonly AssetEvent[]) =>
-    after(handIn('bake', ANN, file('base.txt', 'a')), found('bake', 0, {}), ...events).step('bake', today).report
-      ?.review;
+  const start = [handIn('bake', ANN, file('base.txt', 'a')), found('bake', 0, {})];
   const both = [
-    approvedBy(less, crust, { ...all, results: ['1', '3'] }),
-    approvedBy(crust, { ...all, results: ['1', '2'] }, less),
+    counting(...start, less, crust, { ...all, results: ['1', '3'] }),
+    counting(...start, crust, { ...all, results: ['1', '2'] }, less),
   ];
   expect(both.map((one) => [one?.who.by, one?.validations])).toEqual([
     ['Bo', ['taste']],
     ['Bo', ['taste']],
   ]);
+});
+
+const by = (who: typeof ANN) => handIn('bake', who, file('base.txt', 'a'));
+/** Everybody who made the files after these events. */
+const makers = (...events: readonly AssetEvent[]) => {
+  const { maker, other_makers: others = [] } = after(...events).step('bake');
+  return [maker, ...others].map((one) => one?.by);
+};
+
+test('whoever hands in the same without knowing of it made it too, whichever came first', () => {
+  expect([makers(by(ANN), by(BO)), makers(by(BO), by(ANN))]).toEqual([
+    ['Ann', 'Bo'],
+    ['Bo', 'Ann'],
+  ]);
+  expect(makers(by(ANN), following(by(CY), 0))).toEqual(['Ann']); // Cy knew of it
+  const own: AssetEvent = { ...review, results: [], who: { name: 'ANN' }, verdict: 'needs changes' };
+  const both = [by(BO), by(ANN)];
+  const reviews = [counting(...both, own, reviewed()), counting(...both, reviewed(), own)];
+  expect(reviews.map((one) => one?.who.by)).toEqual(['Cy', 'Cy']);
 });
 
 const allowed = (path: string) => assetEvent.safeParse(handIn('bake', ANN, file(path, 'a'))).success;

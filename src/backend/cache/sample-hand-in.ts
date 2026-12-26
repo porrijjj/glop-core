@@ -33,7 +33,7 @@ function lastHandIn(root: string, id: string) {
   const saved = savedIn(root, id);
   const history = new History(saved.events);
   const last = saved.events.findLast((event) => event.what === 'handed in');
-  const judged = last && history.judged(last.step, currentAsset(typeOf(saved), saved, history).today);
+  const judged = last && history.judged(last.step, currentAsset(typeOf(saved), saved, SETUP.team, history).today);
   if (!judged) throw new Error(`${id} has nothing handed in`);
   return { ...judged, results: judged.results.map((one) => one.id) };
 }

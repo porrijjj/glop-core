@@ -44,7 +44,7 @@ export function standingOf(
   media: Pick<Media, 'look'>,
 ): Standing {
   const { types, unknown } = here;
-  const { asset: recorded, history, ever } = currentAsset(types.get(saved.text.type), saved);
+  const { asset: recorded, history, ever } = currentAsset(types.get(saved.text.type), saved, setup.team);
   const wrong = saidProblems(saved.text, here, setup.properties);
   if (unknown !== undefined)
     return { asset: recorded, recorded, history, ever, now: undefined, problems: [...new Set([unknown, ...wrong])] };

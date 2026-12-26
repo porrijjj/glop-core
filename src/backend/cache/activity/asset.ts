@@ -145,7 +145,7 @@ export function assetEvents(saved: SavedAsset, now: Now, here: ExtensionHere, se
   const told = new Told(saved, now, here, setup);
   const owner = { id: saved.id, type: 'asset', assetType: saved.text.type };
   const isCopied = copiedIn(saved);
-  return Array.from(replay(saved, here), (moment) =>
+  return Array.from(replay(saved, here, setup), (moment) =>
     isCopied(moment.event) ? [] : [told.itself(moment) ?? [], told.consequences(moment)],
   )
     .flat(2)

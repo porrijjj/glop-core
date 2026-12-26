@@ -12,8 +12,12 @@ export type Validation = Extension['validations'][number];
 export type Tool = Extension['tools'][number];
 
 /** Its type is a whole ID, such as `flags/banner`. */
-export type Asset = Omit<Formats['asset'], 'area'>;
-export type Step = Asset['steps'][number];
+export type Asset = Omit<Formats['asset'], 'area' | 'steps'> & { readonly steps: readonly Step[] };
+type OldStep = Formats['asset']['steps'][number];
+export interface Step extends OldStep {
+  /** Whoever else made the same files without knowing of it. */
+  readonly other_makers?: readonly Formats['who'][];
+}
 export type Report = NonNullable<Step['report']>;
 export type Review = NonNullable<Report['review']>;
 export type Result = Report['results'][number];
