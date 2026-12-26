@@ -3,7 +3,6 @@ import { existsSync, readdirSync, realpathSync, rmSync, statSync, utimesSync } f
 import { join } from 'node:path';
 import { EXTENSION, extensionIn, idIn, type InstalledExtension } from '#backend/files/extension.ts';
 import { newId } from '#backend/files/ids.ts';
-import { Unreadable } from '#backend/files/json.ts';
 import { inWords, NotSaved } from '#backend/files/write.ts';
 import { allIn, contentIn, homeOf, type Known, list } from './installed.ts';
 import { missingAmong } from './missing.ts';
@@ -11,19 +10,10 @@ import { prepared } from './preparing.ts';
 import type { Got, World } from './source.ts';
 import { extensionFiles, unpack } from './unpacked.ts';
 
-function calledIn(content: string, from: string): string | undefined {
-  try {
-    return idIn(content);
-  } catch (error) {
-    if (error instanceof Unreadable) throw new NotSaved(`Cannot read ${EXTENSION} in ${from}: ${error.message}`);
-    throw error;
-  }
-}
-
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
 function usable(folder: string, content: string | undefined, from: string): InstalledExtension {
   if (content === undefined) throw new NotSaved(`No extension found in ${from}: missing ${EXTENSION}`);
-  const id = calledIn(content, from);
+  const id = idIn(content, from);
   if (id === undefined) throw new NotSaved(`${EXTENSION} in ${from} is missing a valid id`);
   const extension = extensionIn(id, folder, content);
   if (extension.why !== undefined) throw new NotSaved(extension.why);

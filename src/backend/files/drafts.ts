@@ -1,7 +1,7 @@
 /** What the user of this computer writes and hasn't sent. It is in no project, where it would end up in Git. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { ListAtHome } from './at-home.ts';
+import { ListAtHome } from './list-at-home.ts';
 import { idFor } from './ids.ts';
 import { anything, id, moment, text } from './pieces.ts';
 

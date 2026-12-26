@@ -7,7 +7,7 @@ import { address } from '#calls/shapes/address.ts';
 import { extensionProblems, rowProblems } from '#backend/rules/extension.ts';
 import { broughtForAssets, forAssets, type ForAssets } from './for-assets.ts';
 import { broughtForPage, type ForPage, forPage, NOTHING_FOR_PAGE, pageProblems } from './for-page.ts';
-import { NoFormat, OtherFormat, parsed, saved, Unreadable, withoutNumber } from './json.ts';
+import { parsed, saved, Unreadable, withoutNumber } from './json.ts';
 import { hash, path, text, version, word } from './pieces.ts';
 import { Problems } from './problems.ts';
 import { command, OWN_FILE } from './run.ts';
@@ -122,9 +122,15 @@ function newer(content: string): Pick<InstalledExtension, 'name' | 'why'> | unde
     : undefined;
 }
 
-/** What an extension calls itself. None when glop can't use that. */
-export const idIn = (content: string): string | undefined =>
-  z.looseObject({ id: about.id }).safeParse(inOurs(content)).data?.id;
+/** What the extension in `from` calls itself. None when glop can't use that. */
+export function idIn(content: string, from: string): string | undefined {
+  try {
+    return z.looseObject({ id: about.id }).safeParse(inOurs(content)).data?.id;
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    throw new Unreadable(`Cannot read ${EXTENSION} in ${from}: ${error.message}`, { cause: error });
+  }
+}
 
 /** `content` is what the file of the extension `id` says, which is in `folder`. */
 export function extensionIn(id: string, folder: string, content: string): InstalledExtension {
@@ -138,8 +144,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   } catch (error) {
     if (!(error instanceof Unreadable)) throw error;
     // The one who uses it can't correct that. Anything else `readable` says as well
-    if (error instanceof OtherFormat && !(error instanceof NoFormat))
-      return { ...none, why: `Cannot read extension ${id}: ${error.message}` };
+    if (error.format === 'other') return { ...none, why: `Cannot read extension ${id}: ${error.message}` };
   }
   const said = readable();
   const all = problems.all.map(({ why }) => why);

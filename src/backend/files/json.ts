@@ -14,15 +14,13 @@ export const saved = <Of>(number: number, says: Of) => ({ number, says });
 /** Nobody can use this file. The message says why, in a line for each reason. */
 export class Unreadable extends Error {
   override name = 'Unreadable';
-}
+  /** Set when another glop saved it, or can have done so since it says no format. Then it can be fine, so nobody should delete it. */
+  readonly format: 'other' | 'none' | undefined;
 
-/** Another glop saved it, or can have done so. Nothing is wrong with it then, so nobody has to correct or delete it. */
-export class OtherFormat extends Unreadable {
-  override name = 'OtherFormat';
-}
-/** It doesn't say its format, so nobody knows who saved it. */
-export class NoFormat extends OtherFormat {
-  override name = 'NoFormat';
+  constructor(message: string, { format, ...options }: ErrorOptions & { readonly format?: 'other' | 'none' } = {}) {
+    super(message, options);
+    this.format = format;
+  }
 }
 
 const CONFLICT = /^(?:<{7}|={7}|>{7})(?: |$)/mu;
@@ -50,12 +48,13 @@ export function withoutNumber(value: unknown, number: number): unknown {
   if (typeof value !== 'object' || value === null) return value;
   const { format, ...rest } = value as { readonly format?: unknown };
   if (format === number) return rest;
-  if (format === undefined) throw new NoFormat(`missing format; expected format ${number}`);
+  if (format === undefined) throw new Unreadable(`missing format; expected format ${number}`, { format: 'none' });
   if (typeof format !== 'number' || !Number.isInteger(format)) throw new Unreadable('format must be a whole number');
-  throw new OtherFormat(
+  throw new Unreadable(
     format > number
       ? 'requires a newer version of glop; update glop'
       : 'uses an older format that this version of glop cannot read',
+    { format: 'other' },
   );
 }
 

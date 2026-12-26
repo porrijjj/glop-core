@@ -15,6 +15,7 @@ const flags = extensionIn(
   'flags',
   '/made-up/flags',
   JSON.stringify({
+    format: 1,
     id: 'flags',
     name: 'Flags',
     version: '1.0.0',

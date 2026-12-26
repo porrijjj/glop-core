@@ -1,8 +1,7 @@
 /** What glop remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody else can read it. */
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { z } from 'zod';
-import { type Format, OtherFormat, read, saved, Unreadable, written } from './json.ts';
+import { type Format, read, Unreadable, written } from './json.ts';
 import { folderFor, locked, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
@@ -31,7 +30,7 @@ export class AtHome<Of> {
       return read(this.#format, readFileSync(file, 'utf8'), () => {});
     } catch (error) {
       const why = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : String(error);
-      const isBroken = error instanceof Unreadable && !(error instanceof OtherFormat);
+      const isBroken = error instanceof Unreadable && error.format === undefined;
       throw new Unreadable(`Could not read ${file}: ${why}${isBroken ? `. ${this.#advice}` : ''}`, { cause: error });
     }
   }
@@ -60,29 +59,5 @@ export class AtHome<Of> {
     };
     // Somebody can have a project in the same folder, and glop can be busy saving that one
     return locked(home, save, PATIENCE, 'home');
-  }
-}
-
-/** One that holds a list, which the file has under `called`. */
-export class ListAtHome<Of> {
-  readonly #file: AtHome<Readonly<Record<string, readonly Of[]>>>;
-  readonly #called: string;
-
-  constructor(name: string, called: string, number: number, one: z.ZodType<Of>) {
-    this.#file = new AtHome(name, saved(number, z.strictObject({ [called]: z.array(one) })));
-    this.#called = called;
-  }
-
-  read = (home: string): readonly Of[] => this.#file.read(home)?.[this.#called] ?? [];
-
-  tried(home: string): { readonly saved: readonly Of[]; readonly why?: string } {
-    const { saved: all, ...rest } = this.#file.tried(home);
-    return { saved: all?.[this.#called] ?? [], ...rest };
-  }
-
-  changed = (home: string): number => this.#file.changed(home);
-
-  change(home: string, work: (before: readonly Of[]) => readonly Of[]): void {
-    this.#file.change(home, (all) => ({ [this.#called]: work(all?.[this.#called] ?? []) }));
   }
 }

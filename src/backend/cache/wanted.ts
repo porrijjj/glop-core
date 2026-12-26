@@ -3,7 +3,6 @@ import type { InstalledExtension } from '#backend/files/extension.ts';
 import type { Project } from '#backend/files/formats.ts';
 import { isOlder } from '#backend/files/version.ts';
 
-export type { InstalledExtension };
 export type Wanted = Project['extensions'][number];
 
 export interface AllInstalled {

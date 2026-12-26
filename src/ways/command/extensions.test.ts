@@ -215,6 +215,15 @@ test.each([
   expect(await run('install', address)).toContain(said);
 });
 
+test('one that a newer glop knows is refused by its format, whatever else it says', async () => {
+  say({ format: 2, id: 'pies', stages: 'new' });
+  expect(await run('install', folder)).toContain('requires a newer version of glop; update glop');
+  say({});
+  await run('install', folder);
+  say({ format: 2, stages: 'new' });
+  expect(await run('extensions')).toContain('Cannot read extension pies: requires a newer version of glop');
+});
+
 test('an extension that nobody can read hides no other and can be taken off', async () => {
   say({});
   await run('install', folder);

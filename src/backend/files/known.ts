@@ -2,7 +2,7 @@
 import { realpathSync } from 'node:fs';
 import { basename } from 'node:path';
 import { z } from 'zod';
-import { ListAtHome } from './at-home.ts';
+import { ListAtHome } from './list-at-home.ts';
 
 /** Its ID is in the addresses of the page, so it stays the same. Two checkouts of one project have two. */
 const known = z.strictObject({ id: z.string().min(1), folder: z.string().min(1) });

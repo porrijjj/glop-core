@@ -1,10 +1,12 @@
 /** What somebody should know before anything else on the page. */
 import type { ReactNode } from 'react';
 import { useLost, useRefused } from '#page/data/connection.ts';
+import { useNotices } from '#page/data/projects.ts';
 import { Icon } from '#page/pieces/icon.tsx';
 import { useFailures } from '#page/viewer/failures.ts';
 
 interface Props {
+  /** What is wrong in the project. */
   notices: readonly string[];
   /** Set while glop says nothing of changes, with the reason if there is one. */
   stopped: { why?: string } | null;
@@ -13,6 +15,7 @@ interface Props {
 export function Warnings({ notices, stopped }: Props) {
   const lost = useLost();
   const refused = useRefused();
+  const onComputer = useNotices();
   const failures = useFailures();
   const why = stopped ? stopped.why : refused?.message;
   return (
@@ -21,7 +24,7 @@ export function Warnings({ notices, stopped }: Props) {
         <Old>glop isn’t running. Data may be out of date and will refresh automatically when glop reconnects.</Old>
       )}
       {!lost && (stopped ?? refused) && <Old>Data may be out of date. {why}</Old>}
-      <Notices notices={[...notices, ...failures]} />
+      <Notices notices={[...onComputer, ...notices, ...failures]} />
     </>
   );
 }

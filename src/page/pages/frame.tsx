@@ -1,7 +1,6 @@
 /** The frame around every page: which page, which tab, and what somebody should know first. */
 import { openIn, usePlace } from '#page/data/address.ts';
 import { useProject } from '#page/data/project.ts';
-import { useNotices } from '#page/data/projects.ts';
 import { SaysInMiddle } from '#page/pieces/middle.tsx';
 import { BesideName } from './beside-name.tsx';
 import { Header } from './header.tsx';
@@ -14,7 +13,6 @@ import { Warnings } from './warnings.tsx';
 export function Frame({ stopped }: { stopped: { why?: string } | null }) {
   const { id: project, setup, you } = useProject();
   const place = usePlace();
-  const notices = useNotices();
   const { pages } = setup;
   const open = openIn(setup, place);
   const { page, tab } = open;
@@ -28,7 +26,7 @@ export function Frame({ stopped }: { stopped: { why?: string } | null }) {
       ) : (
         <div className="flex-none border-b border-line" />
       )}
-      <Warnings notices={[...notices, ...setup.notices]} stopped={stopped} />
+      <Warnings notices={setup.notices} stopped={stopped} />
       <main className="flex min-h-0 flex-1 flex-col">
         {page && tab ? (
           <TabView key={`${page.id}/${tab.id}`} page={page.id} tab={tab} />
