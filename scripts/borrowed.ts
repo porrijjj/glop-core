@@ -13,6 +13,13 @@ export interface Notice {
 
 const saved = (file: string) => readFileSync(join(import.meta.dirname, 'notices', `${file}.txt`), 'utf8');
 
+/** What the installer is made of beside glop. No file here says whose that is. */
+export const installers = (): Notice => ({
+  name: 'NSIS and its plug-ins, in the installer',
+  license: 'zlib and LGPL-2.1',
+  text: saved('installer'),
+});
+
 const LIBS = 'examples/jsm/libs/';
 /** What three.js has from others, by how its files start. */
 const DECODERS: Readonly<Record<string, readonly [name: string, license: string, file: string]>> = {

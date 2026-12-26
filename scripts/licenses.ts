@@ -10,7 +10,7 @@ import { borrowed, type Notice } from './borrowed.ts';
 /** Under each of these, anybody may use and pass on the code for anything, as long as its notice stays with it. */
 const FREE = new Set(['0BSD', 'Apache-2.0', 'BlueOak-1.0.0', 'BSD-2-Clause', 'BSD-3-Clause', 'CC0-1.0', 'ISC', 'MIT']);
 /** Those in `borrowed.ts` that are not one license by its usual name. Somebody has read them. */
-const READ = new Set(['MIT and BSD-3-Clause', 'TextMate bundle']);
+const READ = new Set(['MIT and BSD-3-Clause', 'TextMate bundle', 'zlib and LGPL-2.1']);
 
 const MODULES = join(import.meta.dirname, '../node_modules');
 /** What the build tools add themselves is in no file. */
@@ -95,9 +95,9 @@ function noticesOf(files: Iterable<string>): Notice[] {
 
 const LINE = '='.repeat(80);
 
-/** The text of the file, where whoever shares one notice stands above it together. */
-export function notices(files: Iterable<string>): string {
-  const all = noticesOf(files);
+/** The text of the file, where whoever shares one notice stands above it together. `others` are in no file. */
+export function notices(files: Iterable<string>, others: readonly Notice[] = []): string {
+  const all = [...noticesOf(files), ...others];
   const wrong = all.flatMap(({ name, license, text }) => {
     if (text.trim() === '') return [`${name} has no notice`];
     const free = license.replaceAll(/[()]/gu, '').split(' OR ');

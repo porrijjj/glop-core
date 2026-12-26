@@ -1,6 +1,7 @@
 /** The one window, and what the page in it may do. */
 import { join } from 'node:path';
-import { BrowserWindow, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, nativeTheme, shell } from 'electron';
+import { APP, commit } from '#scripts/made.ts';
 import { PAGE } from './colors.ts';
 import { setMenu } from './menu.ts';
 import { isOurs } from './ours.ts';
@@ -28,6 +29,8 @@ function keepUp({ webContents: page }: BrowserWindow): void {
 
 export function makeWindow(home: string): BrowserWindow {
   setMenu();
+  // By this Windows knows that it belongs to the shortcuts of the installer
+  if (commit !== undefined) app.setAppUserModelId(APP);
   const window = new BrowserWindow({
     name: 'glop', // by which its size and place are remembered
     windowStatePersistence: true,
