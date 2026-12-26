@@ -34,11 +34,15 @@ export function teamAndYou(team: readonly User[], home: string) {
   return { users, you: users.find(({ id }) => id === you?.id) ?? you };
 }
 
-/** Each only once, the way this computer knows them, or else the first project they are in. A new name is here before it is there. */
+/**
+ * Each only once: whoever uses this computer the way it knows them, since a new name is here before it is there. All others as
+ * the first project they are in says, and somebody who was the user here and is in none as they were last.
+ */
 export function peopleOn(here: Here): readonly Known[] {
-  const all = new Map<string, Known>(
-    knownOn(here.home).map((one) => [one.id, { ...one, type: 'person', projects: [] }]),
+  const [you, ...before] = knownOn(here.home).map((one): Known =>
+    Object.assign({ type: 'person' as const, projects: [] }, one),
   );
+  const all = new Map(you && [[you.id, you]]);
   for (const project of here.all().filter(({ state }) => state !== 'missing'))
     for (const [id, { name, type, color }] of teamIn(project.folder)) {
       if (type !== 'person') continue;
@@ -46,6 +50,7 @@ export function peopleOn(here: Here): readonly Known[] {
       known.projects.push(project.name);
       all.set(id, known);
     }
+  for (const one of before) if (!all.has(one.id)) all.set(one.id, one);
   return [...all.values()].toSorted((a, b) => (sortKey(a.name) < sortKey(b.name) ? -1 : 1));
 }
 
