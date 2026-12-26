@@ -51,6 +51,16 @@ test('a comment is saved, answered, resolved and opened again', async () => {
   });
 });
 
+test('only what an agent sent for a person says what sent it', async () => {
+  await asking.add({ type: 'user', name: 'Baker', userType: 'agent' });
+  const noteOf = async (who: { by: string; info?: Record<string, string> }) =>
+    (await asking.comment({ name: EGGS, text: 'How many?', ...who })).comment.who?.note;
+  expect(await noteOf(byAnn)).toBe('Sent by Oven');
+  expect(await noteOf({ by: 'ann' })).toBeUndefined();
+  expect(await noteOf({ ...byAnn, by: 'Baker' })).toBeUndefined();
+  expect(await noteOf({ ...byAnn, by: 'Theo' })).toBeUndefined();
+});
+
 test('whoever wrote something can edit and delete it, and nobody else can', async () => {
   const { comment } = await asking.comment({ name: EGGS, text: 'Duck eggs', files: ['notes/oven.txt'], ...byAnn });
   const one = { name: EGGS, comment: comment.id };

@@ -15,7 +15,7 @@ export interface EventLineProps {
   /** What was written was changed since. Nothing here says when. */
   edited?: boolean;
   /** Ready to show, such as how somebody sent it. */
-  note?: string;
+  note?: string | undefined;
   /** Everything else that is known, behind a button. */
   info?: Info;
 }
@@ -24,9 +24,10 @@ export function EventLine({ facts = NONE, at, how, edited = false, note, info }:
   const words = [
     { id: 'at', value: <Time at={at} {...(how && { how })} /> },
     ...(edited ? [{ id: 'edited', value: 'Edited' }] : []),
-    ...(note === undefined ? [] : [{ id: 'note', value: note }]),
   ];
-  return <QuietLine facts={[...facts, ...words]} end={info && info.length > 0 && <EventInfo facts={info} />} />;
+  return (
+    <QuietLine facts={[...facts, ...words]} note={note} end={info && info.length > 0 && <EventInfo facts={info} />} />
+  );
 }
 const NONE: readonly Fact[] = [];
 
