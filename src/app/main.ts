@@ -29,17 +29,19 @@ function begin(): void {
   letAsk(home, window);
   letMove(window);
   const glop = new Keeper(home);
-  closeOnceKept(window, glop);
+  closeOnceKept(window, home, glop);
   leaveAtEnd(home);
   const show = shownBy(window, home, glop);
   app.on('window-all-closed', () => {
     app.quit();
   });
+  let quitting: number | undefined;
   // Somebody started it again. What that one was given comes with it
   app.on('second-instance', (_, _argv, _folder, given) => {
     const { named: other, quits } = (given ?? {}) as Given;
-    if (quits === true) {
-      app.quit();
+    if (quits !== undefined) {
+      if (quits !== quitting) app.quit(); // once for each, so whoever keeps it open isn't asked again
+      quitting = quits;
       return;
     }
     if (other !== undefined) void show(other);

@@ -5,13 +5,11 @@ import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
 import { CHOOSE, SHOW } from './bridge.ts';
 import { choosing } from './choose.ts';
-import { isOurs } from './ours.ts';
+import { isPage } from './ours.ts';
 
 export function letAsk(home: string, window: BrowserWindow): void {
   const answer = (channel: string, does: (asked: unknown) => Promise<unknown>) => {
-    ipcMain.handle(channel, ({ senderFrame: frame }, asked: unknown) =>
-      frame !== null && frame.parent === null && isOurs(home, frame.origin) ? does(asked) : null,
-    );
+    ipcMain.handle(channel, ({ senderFrame: frame }, asked: unknown) => (isPage(home, frame) ? does(asked) : null));
   };
   answer(CHOOSE, choosing(home, window));
   // glop finds the file, so the page only ever names an address that it has

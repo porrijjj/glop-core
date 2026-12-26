@@ -35,6 +35,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
       'undefined',
       'chooseFolder',
       'showInFolder',
+      'unkept',
     ]);
 
     await page(`for (const target of ['_blank', '']) {

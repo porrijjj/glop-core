@@ -118,7 +118,9 @@ export class Unsent {
 
   /** The app only closes its window once glop has everything. */
   readonly #stay = (event: Event): void => {
-    if (this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft))) event.preventDefault();
+    if (!this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft))) return;
+    window.glop?.unkept(this.#failed);
+    event.preventDefault();
   };
 
   /** The page closes. Only a request like this is still sent then, and glop can get it twice. */
