@@ -1,5 +1,6 @@
 /** Keeps what somebody writes until they send it, and tells every window of it. */
-import { draftsOn, keepDraft as keep } from '#backend/files/drafts.ts';
+import { eventNamed } from '#backend/cache/stored.ts';
+import { draftsOn, type IsSaved, keepDraft as keep } from '#backend/files/drafts.ts';
 import { youOn } from '#backend/files/you.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { drafts as all, keepDraft as definition } from '#calls/comments.ts';
@@ -10,10 +11,21 @@ import { refusalIn } from './refusal.ts';
 /** So what somebody writes in one window is in the other before they are. */
 const PAUSE = 200;
 
+/** Asks something that depends on which drafts were sent. In a project that nobody has opened yet, none was. */
+const besides = <Of>(here: Here, project: string, question: (isSaved: IsSaved) => Of): Promise<Of> =>
+  here.open.includes(project)
+    ? here.ask(project, ({ db }) => {
+        const isSaved: IsSaved = (place, comment) => eventNamed(db, place.split('/')[1] ?? '', comment) !== undefined;
+        return question(isSaved);
+      })
+    : Promise.resolve(question(() => false));
+
 /** Only those of the user this computer has now, since another one may have used it before. */
-function draftsOf({ home }: Here, { project, by }: Taken<typeof all>): Given<(typeof all)['gives']> {
+async function draftsOf(here: Here, { project, by }: Taken<typeof all>): Promise<Given<(typeof all)['gives']>> {
+  const { home } = here;
   try {
-    return { drafts: youOn(home)?.id === by ? draftsOn(home, { project, user: by }) : {} };
+    if (youOn(home)?.id !== by) return { drafts: {} };
+    return { drafts: await besides(here, project, (isSaved) => draftsOn(home, { project, user: by }, isSaved)) };
   } catch (error) {
     const why = refusalIn(error);
     if (why === undefined) throw error;
@@ -30,7 +42,7 @@ export async function* drafts(
   let told: string | undefined;
   const isLeft = () => left?.aborted === true;
   while (!isLeft()) {
-    const now = draftsOf(here, takes);
+    const now = await draftsOf(here, takes);
     const said = JSON.stringify(now);
     if (said !== told) yield now;
     told = said;
@@ -38,10 +50,9 @@ export async function* drafts(
   }
 }
 
-function kept(here: Here, { project, by, place, was, draft }: Taken<typeof definition>) {
+function kept(here: Here, { project, by, place, ...written }: Taken<typeof definition>) {
   here.folder(project); // or it is none of this computer
-  const other = keep(here.home, { project, user: by, place }, was, draft);
-  return other ? { other } : {};
+  return besides(here, project, (isSaved) => keep(here.home, { project, user: by, place }, written, isSaved));
 }
 
 export const keepDraft = (here: Here, takes: Taken<typeof definition>): Promise<Given<(typeof definition)['gives']>> =>

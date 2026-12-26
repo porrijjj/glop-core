@@ -78,16 +78,24 @@ test('somebody who is on a team goes on as the same user, and a new name is ther
 test('whoever was set up on this computer can come back, also before they are in a project', async () => {
   const { bakery, folders } = its;
   const { you } = await bakery.you({ name: 'Theo', color: 'teal' });
-  const before = teamOf(folders.bakery);
   await bakery.you({ as: 'ann' });
-  await bakery.you({ name: 'Ann Miller', ...IN_NONE });
   expect((await bakery.people()).people).toEqual([
-    expect.objectContaining({ id: ANN, name: 'Ann Miller', projects: ['Bakery'] }),
+    expect.objectContaining({ id: ANN, name: 'Ann', projects: ['Bakery'] }),
     { ...you, projects: [] },
   ]);
+  const before = teamOf(folders.bakery);
   expect(await bakery.you({ as: 'theo' })).toMatchObject({ you });
-  expect((await bakery.you({ as: 'ann miller' })).you.id).toBe(ANN);
   expect(teamOf(folders.bakery)).toEqual(before);
+});
+
+test('whoever comes back has the name that others gave them in a project meanwhile', async () => {
+  const { bakery, folders } = its;
+  await bakery.you({ name: 'Theo' });
+  await bakery.you({ as: 'ann' });
+  await bakery.you({ as: 'theo' });
+  const file = String(teamOf(folders.bakery).find((place) => place.includes(ANN)));
+  put(folders.bakery, file, textsIn(folders.bakery).text(file).replace('"Ann"', '"Ann Miller"'));
+  expect((await bakery.you({ as: 'ann miller' })).you).toMatchObject({ id: ANN, name: 'Ann Miller' });
 });
 
 test('with a new name you are still the one a project knows by another name', async () => {

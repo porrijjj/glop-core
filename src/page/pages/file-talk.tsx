@@ -25,7 +25,7 @@ export function useTalk(place: string, { shown, file, of, comments }: Known): Ta
   const { text = '', spot, write, hold } = useDraft(draft);
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record, draft);
-  const hasDraft = useHasDraft(comments);
+  const hasDraft = useHasDraft(of.record, comments);
   const { path, mark } = file;
   return {
     comments,

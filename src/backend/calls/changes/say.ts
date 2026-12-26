@@ -2,6 +2,7 @@
 import type { Before } from '#backend/calls/does.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Change } from '#backend/files/change.ts';
+import { sentAs } from '#backend/files/drafts.ts';
 import type { TaskEvent } from '#backend/files/events.ts';
 import { commented, showsSame } from '#backend/files/listed.ts';
 import { changeable, type Named } from './changeable.ts';
@@ -17,6 +18,8 @@ export interface Said {
   readonly text?: string | undefined;
   readonly files?: readonly string[] | undefined;
   readonly id?: string | undefined;
+  /** What it was written as. */
+  readonly draft?: string | undefined;
   readonly by?: string | undefined;
   readonly info?: Readonly<Record<string, string>> | undefined;
 }
@@ -24,7 +27,8 @@ export interface Said {
 /** The ID of what is saved already, because somebody sent it twice. */
 function sentBefore(
   { saved }: Named,
-  { id, text, files }: Said,
+  id: string | undefined,
+  { text, files }: Said,
   { answers, resolved }: Answering,
   all: Change,
 ): string | undefined {
@@ -44,12 +48,13 @@ function sentBefore(
 export function say(now: Before, takes: Said, all: Change, answering: Answering, about: (one: Named) => About) {
   const one = changeable(now, takes.name);
   const { record, saved } = one;
-  const { text, files } = takes;
+  const { text, files, draft } = takes;
+  const wanted = draft !== undefined && text !== undefined ? sentAs({ id: draft, text }) : takes.id;
   const who = signedBy(now, takes);
   const save = () => {
     const said = { what: 'commented', who, ...(text !== undefined && { text }), ...about(one), ...answering } as const;
-    return commented(saved, { ...said, ...(files && { files }), ...(takes.id !== undefined && { id: takes.id }) }, all);
+    return commented(saved, { ...said, ...(files && { files }), ...(wanted !== undefined && { id: wanted }) }, all);
   };
-  const id = sentBefore(one, takes, answering, all) ?? save();
+  const id = sentBefore(one, wanted, takes, answering, all) ?? save();
   return shownComment(record.id, answering.answers ?? id);
 }

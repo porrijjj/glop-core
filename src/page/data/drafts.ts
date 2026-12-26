@@ -3,7 +3,6 @@ import { useSyncExternalStore } from 'react';
 import type { Spot } from '#calls/shapes/activity.ts';
 import { useConnection } from './connection.ts';
 import { useProject } from './project.ts';
-import type { Draft } from './unsent.ts';
 
 function useUnsent() {
   const { id, you } = useProject();
@@ -20,8 +19,6 @@ export function useDraft(place: string) {
     failed,
     write: (text?: string) => unsent.change(place, { text }),
     hold: (spot?: Spot) => unsent.change(place, { spot }),
-    /** Says what is about to be sent. */
-    send: (sent: Draft['sent']) => unsent.change(place, { sent }, true),
     /** Once `text` was sent. */
     clear: (text: string | undefined) => unsent.clear(place, text),
   };
