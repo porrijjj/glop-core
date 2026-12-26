@@ -67,6 +67,15 @@ export function reading(): (all: readonly Known[]) => readonly InstalledExtensio
     });
 }
 
+/** The same for whoever can go on without them. `why` is set when nobody can read which ones there are. */
+export function triedExtensions(
+  home: string,
+  read = reading(),
+): { readonly extensions: readonly InstalledExtension[]; readonly why?: string } {
+  const { saved, ...rest } = list.tried(home);
+  return { extensions: read(saved), ...rest };
+}
+
 /** Gives what is installed right now. */
 export function findExtensions(home: string): () => readonly InstalledExtension[] {
   const read = reading();

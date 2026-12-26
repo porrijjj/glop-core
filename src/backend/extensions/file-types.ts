@@ -6,7 +6,7 @@ import { type InstalledExtension, extensionIn } from '#backend/files/extension.t
 import { wrongWith } from '#backend/files/file-type.ts';
 import { broughtBy, typesIn } from './brought.ts';
 import { ownersOf, sayTaken, takenFrom } from './endings.ts';
-import { contentIn, findExtensions, list, reading } from './installed.ts';
+import { contentIn, findExtensions, reading, triedExtensions } from './installed.ts';
 import { missingIn } from './missing.ts';
 
 /** The extensions that come with glop, each in a folder with its ID. They are read like any other. */
@@ -20,8 +20,8 @@ export const extensionsIn = (folder: string): readonly InstalledExtension[] =>
 export function finding(home: string, own: readonly InstalledExtension[]) {
   const read = reading();
   return () => {
-    const { saved, why } = list.tried(home);
-    const extensions = inOrder(own, read(saved));
+    const { extensions: installed, why } = triedExtensions(home, read);
+    const extensions = inOrder(own, installed);
     return { extensions, ...broughtBy(extensions, own), ...(why !== undefined && { whyUnknown: why }) };
   };
 }
