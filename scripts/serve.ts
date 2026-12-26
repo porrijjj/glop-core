@@ -1,6 +1,6 @@
 /**
  * Answers the page while we work on it, so that it changes as soon as its code does. `glop open` in a project then uses this
- * one. It takes GLOP_HOME, as the command does.
+ * one. It has the same home folder as that command, see home.ts.
  *
  *     npm run serve
  */

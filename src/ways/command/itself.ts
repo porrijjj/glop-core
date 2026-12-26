@@ -13,7 +13,8 @@ export function helpOn(name: string | undefined): string {
 }
 
 /** None when somebody typed a command that does something. */
-export function itself(typed: string, name: string | undefined): string | undefined {
-  if (typed === '--version') return VERSION;
+export function itself(typed: string, name: string | undefined, commit?: string): string | undefined {
+  // The version stays the same for a while, and the commit doesn't
+  if (typed === '--version') return commit === undefined ? VERSION : `${VERSION} (${commit})`;
   return HELP.has(typed) ? helpOn(name) : undefined;
 }
