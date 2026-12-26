@@ -23,17 +23,30 @@ interface LineProps {
   facts: readonly Fact[];
   /** When it last changed, at the end. */
   at?: string;
+  /** After all of them, and the first to give way: it only has the room they leave. */
+  note?: string | undefined;
   /** Right after the last of them. */
   end?: ReactNode;
 }
 
 /** Quiet text, with a dot between any two. What follows a sentence goes on in the next line as one when there is no room beside it. */
-export function QuietLine({ facts, at, end }: LineProps) {
+export function QuietLine({ facts, at, note, end }: LineProps) {
   const all: readonly Fact[] = at === undefined ? facts : [...facts, { id: 'at', value: <Time at={at} /> }];
   const after = all.findLastIndex(({ goesOn }) => goesOn === true) + 1;
   const drawn = all.map((fact, i) => (
-    <OneFact key={fact.id} {...fact} after={i < all.length - 1 ? <Between /> : end} />
+    <OneFact key={fact.id} {...fact} after={i < all.length - 1 ? <Between /> : note === undefined && end} />
   ));
+  if (note !== undefined) {
+    return (
+      <div className="flex flex-wrap items-baseline wrap-anywhere text-soft">
+        {after > 0 && <span className="max-w-full">{drawn.slice(0, after)}</span>}
+        <span className="flex max-w-full min-w-0 flex-auto flex-wrap items-baseline">
+          {drawn.slice(after)}
+          <Note says={note} end={end} />
+        </span>
+      </div>
+    );
+  }
   // No paragraph, since what ends it can open facts of its own
   return (
     <div className="wrap-anywhere text-soft">
@@ -42,6 +55,17 @@ export function QuietLine({ facts, at, end }: LineProps) {
     </div>
   );
 }
+
+/** Without a width of its own it never moves anything into another line. */
+const Note = ({ says, end }: { says: string; end: ReactNode }) => (
+  <span className="flex min-w-0 flex-auto items-baseline">
+    <span className="cut-short w-0 max-w-max grow">
+      <Between />
+      {says}
+    </span>
+    <span className="flex-none">{end}</span>
+  </span>
+);
 
 function OneFact({ name, value, goesOn, after }: Fact & { after: ReactNode }) {
   if (goesOn === true)

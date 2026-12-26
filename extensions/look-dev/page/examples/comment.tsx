@@ -26,6 +26,7 @@ function Try() {
         facts: [{ id: 'file', value: 'lantern-front.png' }],
         at: '2026-03-11T21:00:00Z',
         edited: true,
+        note: 'Sent by Workbench 4',
         info: [{ id: 'agent-harness', name: 'Agent harness', value: 'Workbench 4' }],
       }}
       answer={{ resolved: last?.how === 'resolve', text, onChange: setText, onSend: send }}
@@ -34,7 +35,10 @@ function Try() {
         kind="reply"
         who={nameOf('Prop maker')}
         text="Made it 4 mm thicker."
-        line={{ at: '2026-03-11T21:30:00Z', note: 'Sent by Workbench 4' }}
+        line={{
+          at: '2026-03-11T21:30:00Z',
+          info: [{ id: 'agent-harness', name: 'Agent harness', value: 'Workbench 4' }],
+        }}
       />
       {said.map((one) => (
         <Own key={one.id} first={one.text} did={DID[one.how]} />
