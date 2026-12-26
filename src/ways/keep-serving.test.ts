@@ -33,7 +33,7 @@ const start = () =>
   });
 
 /** Asks whoever answers now, as a command does. */
-const say = (what: 'open' | 'choose' | 'leave' | 'end', folder?: string) =>
+const say = (what: 'open' | 'choose' | 'wait' | 'leave' | 'end', folder?: string) =>
   tell(servingOn(home), what, folder === undefined ? {} : { folder });
 
 test('one glop opens the page for every command, and a browser is still let in after a new start', async () => {
@@ -51,6 +51,20 @@ test('one glop opens the page for every command, and a browser is still let in a
   expect(await askAt(port, '/', { headers: { cookie } })).toMatchObject({ code: 200, text: 'The page' });
   await say('end');
   await next?.over;
+});
+
+test('whoever waits for its end hears of it only when somebody ended it', async () => {
+  const first = await start();
+  const heard = say('wait');
+  await say('choose'); // so that it has come in
+  await say('end');
+  expect(await heard).toBeDefined();
+  await first?.over;
+  const next = await start();
+  const cut = say('wait');
+  await say('choose');
+  next?.end();
+  expect(await cut).toBeUndefined();
 });
 
 test('it goes on while a page is open, and ends once nobody has one', async () => {

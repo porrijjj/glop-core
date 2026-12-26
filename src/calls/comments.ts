@@ -24,7 +24,7 @@ const fileOfAsset = z.strictObject({
 
 const once = {
   id: commentId.optional().describe('Optional idempotency ID so retries do not duplicate the comment'),
-  /** The comment has an ID made from this and its text, so the same words are saved once, whichever window sends them. */
+  /** What is saved has an ID made from this and the words, so the same ones are saved once, whichever window sends them. */
   draft: draftId.optional().describe('Draft these words are from'),
 };
 const onlyPage = ['draft'] as const;
@@ -102,8 +102,10 @@ export const editComment = call({
   kind: 'change',
   help: 'Edit the text of your own comment or reply',
   words: ['name', 'comment', 'text'],
+  onlyPage,
   takes: z.strictObject({
     ...own,
+    draft: once.draft,
     text: words.describe('Replacement comment text in Markdown. Attached files are kept'),
   }),
   gives,

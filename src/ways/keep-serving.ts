@@ -56,11 +56,30 @@ async function started(here: Here, home: string, options: Omit<Parameters<typeof
     }
 }
 
+/** Those who want to hear that somebody ends this glop. Whoever hears nothing knows that it stopped in another way. */
+class Waiters {
+  readonly #told = Promise.withResolvers<void>();
+  /** Each resolves once one of them has heard it. */
+  readonly #all = new Set<Promise<void>>();
+
+  async add(isSaid: Promise<void>): Promise<Record<string, never>> {
+    this.#all.add(isSaid);
+    await this.#told.promise;
+    return {};
+  }
+
+  tell(): Promise<unknown> {
+    this.#told.resolve();
+    return Promise.all(this.#all);
+  }
+}
+
 /** Gives none when another one runs already. `over` resolves once it has ended. */
 export async function keepServing({ home, finds, page, rest = REST }: Options) {
   keepLog();
   const here = new Here(knownOn(home).saved, finds, home, { isThorough: true });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
+  const waiters = new Waiters();
   let leaving: NodeJS.Timeout | undefined;
   const does: Does = {
     open: ({ folder }, glop) => {
@@ -85,9 +104,10 @@ export async function keepServing({ home, finds, page, rest = REST }: Options) {
         }, MOMENT);
       return {};
     },
+    wait: (_, _glop, isSaid) => waiters.add(isSaid),
     end: (_, { server }, isSaid) => {
       server.close(); // so that whoever comes next can have the port at once
-      void isSaid.then(end);
+      void Promise.all([isSaid, waiters.tell()]).then(() => end());
       return {};
     },
   };

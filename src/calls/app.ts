@@ -10,6 +10,8 @@ export interface App {
   readonly chooseFolder: () => Promise<{ readonly id: z.output<typeof projectId>; readonly folder: string } | null>;
   /** Shows a file where it lies, in the file explorer of the system. `url` is where the page gets it. */
   readonly showInFolder: (url: string) => Promise<void>;
+  /** Says that glop doesn't have what somebody wrote here, so the window can't close yet. `why` is what glop said about it. */
+  readonly unkept: (why?: string) => void;
 }
 
 declare global {

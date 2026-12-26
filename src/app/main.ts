@@ -10,16 +10,12 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { app } from 'electron';
 import { home } from '#scripts/home.ts';
-import { startServing } from '#ways/open.ts';
 import { letAsk } from './asks.ts';
-import { type Given, leaveAtEnd, quitOthers } from './leaving.ts';
+import { Keeper } from './keeping.ts';
+import { closeOnceKept, type Given, leaveAtEnd, quitOthers } from './leaving.ts';
 import { letMove } from './moves.ts';
 import { shownBy } from './shown.ts';
 import { makeWindow } from './window.ts';
-
-const starts = () => {
-  startServing(home, join(import.meta.dirname, '../command/glop.mjs'));
-};
 
 const { project, hidden, quit } = parseArgs({
   args: process.argv.slice(1),
@@ -32,16 +28,20 @@ function begin(): void {
   const window = makeWindow(home);
   letAsk(home, window);
   letMove(window);
+  const glop = new Keeper(home);
+  closeOnceKept(window, home, glop);
   leaveAtEnd(home);
-  const show = shownBy(window, home, starts);
+  const show = shownBy(window, home, glop);
   app.on('window-all-closed', () => {
     app.quit();
   });
+  let quitting: number | undefined;
   // Somebody started it again. What that one was given comes with it
   app.on('second-instance', (_, _argv, _folder, given) => {
     const { named: other, quits } = (given ?? {}) as Given;
-    if (quits === true) {
-      app.quit();
+    if (quits !== undefined) {
+      if (quits !== quitting) app.quit(); // once for each, so whoever keeps it open isn't asked again
+      quitting = quits;
       return;
     }
     if (other !== undefined) void show(other);

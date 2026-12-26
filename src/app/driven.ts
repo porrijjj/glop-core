@@ -2,8 +2,9 @@
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { text } from 'node:stream/consumers';
 import { z } from 'zod';
-import { spawn } from '#backend/calls/at-home.ts';
+import { servingOn, spawn } from '#backend/calls/at-home.ts';
 
 const { platform, env } = process;
 const packed = join(import.meta.dirname, '../../dist/app/win-unpacked');
@@ -34,6 +35,15 @@ export async function command(home: string, folder: string, ...argv: string[]): 
   const child = spawn(join(packed, 'bin/glop.exe'), argv, { cwd: folder, env: envOf(home), stdio: 'ignore' });
   const code = await exitOf(child);
   if (code !== 0) throw new Error(`glop ${argv.join(' ')} ended with ${code}`);
+}
+
+/** Ends the glop behind the app as if it had crashed. */
+export async function crash(home: string): Promise<void> {
+  const at = `127.0.0.1:${servingOn(home).port} `;
+  const { stdout } = spawn('netstat', ['-ano', '-p', 'tcp'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const all = (await text(stdout)).split('\n');
+  const own = all.find((line) => line.includes(at) && line.includes('LISTENING'));
+  process.kill(Number(own?.trim().split(/\s+/u).at(-1)));
 }
 
 const answered = z.object({

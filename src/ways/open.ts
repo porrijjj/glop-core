@@ -11,15 +11,17 @@ const LOG = '.glop/serve.log';
 const PATIENCE = 15_000;
 const PAUSE = 100;
 
-/** Asks again until it has started. It can have gone to another port. */
-async function onceStarted(home: string, folder: string | undefined): Promise<Answered> {
+type Asks = Parameters<typeof tell> extends [unknown, ...infer Rest] ? Rest : never;
+
+/** Asks again until it has started. It can have gone to another port. None when it takes too long. */
+export async function onceStarted(home: string, ...asks: Asks): Promise<Answered | undefined> {
   const end = performance.now() + PATIENCE;
   while (performance.now() < end) {
-    const answer = await tell(servingOn(home), 'open', { folder });
+    const answer = await tell(servingOn(home), ...asks);
     if (answer) return answer;
     await pause(PAUSE);
   }
-  throw new Refused(`Could not open the dashboard because glop failed to start. See ${join(home, LOG)} for details`);
+  return undefined;
 }
 
 /** An address that lets one browser in, once. Without a folder it is that of no project. `start` starts a glop that goes on by itself. */
@@ -29,7 +31,10 @@ export async function addressFor(home: string, folder: string | undefined, start
   const isOld = known !== undefined && isNewerThan(known.version);
   if (isOld) await tell(serving, 'end');
   if (!known || isOld) start();
-  const { address, refused } = known && !isOld ? known : await onceStarted(home, folder);
+  const answer = known && !isOld ? known : await onceStarted(home, 'open', { folder });
+  if (!answer)
+    throw new Refused(`Could not open the dashboard because glop failed to start. See ${join(home, LOG)} for details`);
+  const { address, refused } = answer;
   if (address === undefined) throw new Refused(refused ?? 'Could not open the dashboard');
   return address;
 }

@@ -1,9 +1,13 @@
 /** What the user of this computer writes and hasn't sent. It is in no project, where it would end up in Git. */
+import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { ListAtHome } from './list-at-home.ts';
 import { idFor } from './ids.ts';
+import { Unreadable } from './json.ts';
 import { anything, id, moment, text } from './pieces.ts';
+import { MADE } from './places.ts';
+import { NotSaved } from './write.ts';
 
 /** Which window wrote it, and how often that one had written before. */
 const turn = z.strictObject({ window: text, turn: z.number() });
@@ -18,16 +22,43 @@ type Place = Readonly<z.infer<typeof place>>;
 
 const one = place.extend({ draft, from: turn, at: moment });
 type One = Readonly<z.infer<typeof one>>;
-const drafts = new ListAtHome('drafts.json', 'drafts', 1, one);
+const NAME = 'drafts.json';
+const drafts = new ListAtHome(NAME, 'drafts', 1, one);
 
 export const draftsChanged = drafts.changed;
 
-/** Whether there is a comment with this ID on the record that `place` is about. */
-export type IsSaved = (place: string, comment: string) => boolean;
+/** Why nobody can read or write them, in words for whoever writes. None when what was thrown says it. */
+function whyNot(home: string, error: unknown): string | undefined {
+  const file = join(home, MADE, NAME);
+  const cause = error instanceof Unreadable ? error.cause : error; // what was wrong when the file was read
+  if (cause instanceof Unreadable) {
+    if (cause.format === 'none') return undefined;
+    return cause.format === 'other'
+      ? `The drafts file ${cause.message}`
+      : `The drafts file at ${file} is corrupted; move or rename it to keep a copy so glop can create a new one`;
+  }
+  const code = cause instanceof Error && 'syscall' in cause && 'code' in cause ? cause.code : undefined;
+  if (code === 'ENOSPC') return 'There is not enough disk space to save drafts';
+  if (code === 'EPERM' || code === 'EACCES' || code === 'EBUSY')
+    return `Cannot write to the drafts file at ${file}; it may be protected or open in another program`;
+  return undefined;
+}
+
+function inWords<Of>(home: string, does: () => Of): Of {
+  try {
+    return does();
+  } catch (error) {
+    const why = whyNot(home, error);
+    throw why === undefined ? error : new NotSaved(why, { cause: error });
+  }
+}
+
+/** Whether something was saved under this ID for the record that `place` is about. */
+export type IsSaved = (place: string, id: string) => boolean;
 
 /**
- * The ID of the comment that these words of a draft become, whichever window sends them and however often. `resolved` is what
- * they make of the comment they answer.
+ * The ID under which these words of a draft are saved, whichever window sends them and however often, whether they are a
+ * comment, a reply or an edit. `resolved` is what they make of the comment they answer.
  */
 export const sentAs = ({ id: own, text: words }: Pick<Draft, 'id' | 'text'>, resolved?: boolean): string =>
   idFor(own, words.trim(), String(resolved));
@@ -52,7 +83,8 @@ export const draftsOn = (
   { project, user }: Omit<Place, 'place'>,
   isSaved: IsSaved,
 ): Record<string, Kept[]> => {
-  const all = left(drafts.read(home), project, isSaved).filter((own) => own.project === project && own.user === user);
+  const known = inWords(home, () => drafts.read(home));
+  const all = left(known, project, isSaved).filter((own) => own.project === project && own.user === user);
   return Object.fromEntries([...Map.groupBy(all, (own) => own.place)].map(([at, own]) => [at, keptIn(own)]));
 };
 
@@ -74,7 +106,7 @@ export function keepDraft(home: string, its: Place, written: Write, isSaved: IsS
   const mine =
     now && !wasSent(its.place, now, isSaved) ? { ...its, draft: now, from, at: new Date().toISOString() } : undefined;
   let here: readonly One[] = [];
-  drafts.change(home, (before) => {
+  const next = (before: readonly One[]) => {
     const all = left(before, its.project, isSaved);
     here = all.filter((own) => own.project === its.project && own.user === its.user && own.place === its.place);
     const others = all.filter((own) => !here.includes(own));
@@ -83,6 +115,7 @@ export function keepDraft(home: string, its: Place, written: Write, isSaved: IsS
     here = here.filter((own) => isSame(own) || !isKnownTo(written, own));
     if (mine && !here.some(isSame)) here = [...here, mine];
     return [...others, ...here];
-  });
+  };
+  inWords(home, () => drafts.change(home, next));
   return keptIn(here);
 }
