@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { Change } from './change.ts';
 import * as formats from './formats.ts';
-import { GENERATION } from './generation.ts';
+import { EDITION } from './edition.ts';
 import { fingerprint, newId } from './ids.ts';
 import { type Files, onDisk, type Outline, outline } from './look.ts';
 import * as places from './places.ts';
@@ -76,7 +76,7 @@ export const rename = (root: string, from: string, to: string): void => {
 };
 /** Says what the project is, without which nothing can be saved. */
 export const putProject = (root: string, { name = 'Bakery', extensions = [] }: Partial<formats.Project>): void => {
-  const says = { format: formats.project.number, generation: GENERATION, name, extensions };
+  const says = { format: formats.project.number, edition: EDITION, name, extensions };
   put(root, places.PROJECT, JSON.stringify(says, undefined, 2));
 };
 /** `ids` are those of its extensions. */

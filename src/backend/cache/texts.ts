@@ -2,7 +2,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tooEarly } from '#backend/files/clock.ts';
-import { whyOther } from '#backend/files/generation.ts';
+import { whyOther } from '#backend/files/edition.ts';
 import { type Files, inOrder, look, type Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';

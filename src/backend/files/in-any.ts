@@ -1,6 +1,6 @@
 /** What can be known of a project whichever glop saved it, without looking at anything else in it. */
 import { z } from 'zod';
-import { whyOther } from './generation.ts';
+import { whyOther } from './edition.ts';
 import { textsIn } from './look.ts';
 import { text } from './pieces.ts';
 import { PROJECT } from './places.ts';

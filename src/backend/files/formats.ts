@@ -3,12 +3,12 @@
  * when there is nothing, so two people who change different ones never touch the same lines.
  *
  * Each kind of file has a number of its own, which every one of them says first, as its `format`. It rises only when files
- * that are saved already would stop being valid or mean something else. `generation.ts` says what else has to happen then.
+ * that are saved already would stop being valid or mean something else. `edition.ts` says what else has to happen then.
  */
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
 import { chosenIcon } from '#calls/shapes/icons.ts';
-import { GENERATION } from './generation.ts';
+import { EDITION } from './edition.ts';
 import { saved } from './json.ts';
 import { property } from './property.ts';
 import {
@@ -35,7 +35,7 @@ export const project = saved(
   1,
   z.strictObject({
     /** What a glop has to know to use the project at all. */
-    generation: z.literal(GENERATION),
+    edition: z.literal(EDITION),
     name: text,
     /** Each with the oldest version that works here, and with the address that always gives one that does, if it has any. */
     extensions: z.array(z.strictObject({ id: word, version, from: address.exactOptional() })),

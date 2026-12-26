@@ -66,20 +66,20 @@ test('nothing is changed in a project that another glop saved, or while nobody c
       all.edit(formats.task, eggs(), about('Ten.'));
     });
   };
-  const newer = JSON.stringify({ format: 9, generation: 9, new: true });
-  expect(saving(newer)).toThrow('This project was saved by a newer glop');
+  const newer = JSON.stringify({ format: 9, edition: 9, new: true });
+  expect(saving(newer)).toThrow('This project requires a newer version of glop');
   expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow(
     'contains Git merge conflict markers',
   );
-  expect(saving(says.replace('"format": 1', '"format": 2'))).toThrow('project.json: saved by a newer glop');
+  expect(saving(says.replace('"format": 1', '"format": 2'))).toThrow('project.json: requires a newer version of glop');
   put(root, places.PROJECT, says);
   expect(everything()).toEqual(before);
 });
 
 test.each([
-  ['"format": 2', 'saved by a newer glop; update glop'],
-  ['"format": 0', 'saved by an older glop'],
-  ['"other": 1', 'format is missing; this glop reads format 1'],
+  ['"format": 2', 'requires a newer version of glop; update glop'],
+  ['"format": 0', 'uses an older format that this version of glop cannot read'],
+  ['"other": 1', 'missing format; expected format 1'],
 ])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
   const place = places.textOf('tasks', sample.milk.place);
   const before = readFileSync(join(root, place), 'utf8');

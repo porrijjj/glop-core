@@ -4,7 +4,7 @@ A project with a `glop` folder stores its epics, tasks, and assets there. Use th
 
 Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, `pages.json`, and `tags`. Run `glop project` afterward to list any problems.
 
-Every file starts with its `format`, a number that says how glop reads it. Keep it as it is, and start a new file with it, such as `glop/tags/season.json`:
+Every file starts with a `format` number that tells glop how to read it. Keep it unchanged when editing existing files, and include it at the top of any new file, such as `glop/tags/season.json`:
 
 ```json
 {

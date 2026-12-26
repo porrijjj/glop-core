@@ -41,9 +41,13 @@ function withoutNumber(value: unknown, number: number): unknown {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
   const { format, ...rest } = value as { readonly format?: unknown };
   if (format === number) return rest;
-  if (format === undefined) throw new Unreadable(`format is missing; this glop reads format ${number}`);
-  if (typeof format !== 'number' || !Number.isInteger(format)) throw new Unreadable('format: use a whole number');
-  throw new Unreadable(format > number ? 'saved by a newer glop; update glop' : 'saved by an older glop');
+  if (format === undefined) throw new Unreadable(`missing format; expected format ${number}`);
+  if (typeof format !== 'number' || !Number.isInteger(format)) throw new Unreadable('format must be a whole number');
+  throw new Unreadable(
+    format > number
+      ? 'requires a newer version of glop; update glop'
+      : 'uses an older format that this version of glop cannot read',
+  );
 }
 
 /**

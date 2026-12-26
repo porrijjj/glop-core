@@ -21,14 +21,14 @@ const terminal = {
 };
 
 test.each([
-  ['"generation": 0', 'was saved by an older glop'],
-  ['"glop": "0.0.0"', 'was saved by an older glop'],
-  ['"generation": 2', 'was saved by a newer glop. Update glop'],
+  ['"edition": 0', 'was saved with an older version of glop'],
+  ['"glop": "0.0.0"', 'was saved with an older version of glop'],
+  ['"edition": 2', 'requires a newer version of glop. Update glop'],
 ])('nothing is ever written in a project that says %s, and the others work', async (says, why) => {
   const folder = newProject();
   putProject(folder, { name: 'Other' });
   const file = join(folder, 'glop/project.json');
-  const before = readFileSync(file, 'utf8').replace('"generation": 1', says);
+  const before = readFileSync(file, 'utf8').replace('"edition": 1', says);
   writeFileSync(file, before);
   const both = [
     { id: 'other', folder },

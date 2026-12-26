@@ -1,6 +1,6 @@
 /** Whether this glop may change a project, by the text of its project.json. */
 import { project } from './formats.ts';
-import { whyOther } from './generation.ts';
+import { whyOther } from './edition.ts';
 import { PROJECT } from './places.ts';
 import { Problems } from './problems.ts';
 import { NotSaved } from './write.ts';
