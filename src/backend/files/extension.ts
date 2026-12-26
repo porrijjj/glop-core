@@ -125,7 +125,7 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   const none = nothingIn(id, folder);
   const problems = new Problems();
   const place = `${folder}/${EXTENSION}`;
-  const readable = (): SavedExtension | undefined => problems.read(extension, { text: () => content }, place);
+  const readable = (): SavedExtension | undefined => problems.read({ says: extension }, { text: () => content }, place);
   try {
     const known = newer(content);
     if (known) return { ...none, ...known };

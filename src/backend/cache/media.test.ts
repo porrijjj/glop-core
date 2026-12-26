@@ -27,7 +27,7 @@ const folders = ({ db }: Now) => db.all<[string]>("select row->>'place' from ite
 test('a comment names no file outside the project', () => {
   const [place = ''] = open.ask(folders);
   const file = { step: 'pack', path: '../secret/a.txt', sha256: HASH };
-  put(root, eventAt(place, new Date(), newId()), JSON.stringify({ what: 'commented', text: 'Look', file }));
+  put(root, eventAt(place, new Date(), newId()), JSON.stringify({ format: 1, what: 'commented', text: 'Look', file }));
   open.look();
   expect(open.ask(assets)).toContain('file.path');
 });

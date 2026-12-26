@@ -3,7 +3,13 @@ import type { z } from 'zod';
 import { inWords, reasons } from './reasons.ts';
 
 /** What a kind of file has to say. */
-export type Format<Of> = z.ZodType<Of>;
+export interface Format<Of> {
+  /** How this glop reads it, which the file says first, as its `format`. None for one that isn't in a project. */
+  readonly number?: number;
+  readonly says: z.ZodType<Of>;
+}
+/** One that is in a project. */
+export const saved = <Of>(number: number, says: Of) => ({ number, says });
 
 /** Nobody can use this file. The message says why, in a line for each reason. */
 export class Unreadable extends Error {
@@ -12,10 +18,11 @@ export class Unreadable extends Error {
 
 const CONFLICT = /^(?:<{7}|={7}|>{7})(?: |$)/mu;
 
-function checked<Of>(format: z.ZodType<Of>, value: unknown): Of {
-  const { data, error } = format.safeParse(value, { error: inWords });
+/** With its number first. */
+function checked<Of>({ number, says }: Format<Of>, value: unknown): Of {
+  const { data, error } = says.safeParse(value, { error: inWords });
   if (error) throw new Unreadable(reasons(error));
-  return data;
+  return number === undefined ? data : Object.assign({ format: number }, data);
 }
 
 /** What a file says in any form. */
@@ -29,20 +36,28 @@ export function parsed(content: string): unknown {
   }
 }
 
-/** Only a newer glop writes this number, whatever else is in the file. */
-function refuseNewer(value: unknown): void {
-  if (typeof value === 'object' && value !== null && 'format' in value)
-    throw new Unreadable(`unsupported format version ${JSON.stringify(value.format)}; update glop`);
+/** Takes the number off what a file says. Another one is refused before anybody looks at the rest, which then only seems to be wrong. */
+function withoutNumber(value: unknown, number: number): unknown {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+  const { format, ...rest } = value as { readonly format?: unknown };
+  if (format === number) return rest;
+  if (format === undefined) throw new Unreadable(`missing format; expected format ${number}`);
+  if (typeof format !== 'number' || !Number.isInteger(format)) throw new Unreadable('format must be a whole number');
+  throw new Unreadable(
+    format > number
+      ? 'requires a newer version of glop; update glop'
+      : 'uses an older format that this version of glop cannot read',
+  );
 }
 
 /**
  * What a file says. A rule between two fields only goes to `broken`, because Git can put two changes that were right into one
  * file that breaks it. Nobody could correct that with glop if the file could not be read.
  */
-export function read<Of>(format: z.ZodType<Of>, content: string, broken: (why: string) => void): Of {
-  const value = parsed(content);
-  refuseNewer(value);
-  const { data, error } = format.safeParse(value, { error: inWords });
+export function read<Of>({ number, says }: Format<Of>, content: string, broken: (why: string) => void): Of {
+  const said = parsed(content);
+  const value = number === undefined ? said : withoutNumber(said, number);
+  const { data, error } = says.safeParse(value, { error: inWords });
   if (!error) return data;
   if (error.issues.some((one) => one.code !== 'custom')) throw new Unreadable(reasons(error));
   broken(reasons(error));
@@ -51,11 +66,11 @@ export function read<Of>(format: z.ZodType<Of>, content: string, broken: (why: s
 }
 
 /** Refuses what could not be read again, such as NaN, which JSON has no word for. */
-export const written = <Of>(format: z.ZodType<Of>, value: Of): string =>
+export const written = <Of>(format: Format<Of>, value: Of): string =>
   `${JSON.stringify(checked(format, value), undefined, 2)}\n`;
 
 /** The same with an empty line between two fields. Without it, Git can't merge a change of one with a change of the next. */
-export function writtenApart<Of extends object>(format: z.ZodType<Of>, value: Of): string {
+export function writtenApart<Of extends object>(format: Format<Of>, value: Of): string {
   const fields = Object.entries(checked(format, value)).map(([key, one]) =>
     `${JSON.stringify(key)}: ${JSON.stringify(one, undefined, 2)}`.replaceAll('\n', '\n  '),
   );

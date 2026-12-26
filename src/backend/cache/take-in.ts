@@ -41,7 +41,7 @@ function* allOf(
   if (seen?.events) yield* compared(db, root, seen.events);
   const texts = new Texts(root, db, seen);
   if (isOlder && texts.changed.size > 0) return undefined;
-  texts.refuseTooNew();
+  texts.refuseOther();
   const media = new Media(root, installed, db, seen?.contents);
   const before = sourcesIn(db);
   const known = hashOfInstalled(installed);

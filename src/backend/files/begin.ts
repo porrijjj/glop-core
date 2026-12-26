@@ -4,9 +4,9 @@ import { Change } from './change.ts';
 import { atOnce } from './flushed.ts';
 import { WORK } from './first-page.ts';
 import * as formats from './formats.ts';
+import { EDITION } from './edition.ts';
 import { locked } from './lock.ts';
 import * as places from './places.ts';
-import { OLDEST } from './version.ts';
 import { whyNoProject } from './why-no-project.ts';
 import { inWords, NotSaved, settle, writeAll } from './write.ts';
 
@@ -35,7 +35,7 @@ export function begin(folder: string, name = basename(resolve(folder))): void {
       settle(folder);
       refuse();
       const all = new Change(folder);
-      all.add(formats.project, places.PROJECT, { glop: OLDEST, name, extensions: [] });
+      all.add(formats.project, places.PROJECT, { edition: EDITION, name, extensions: [] });
       all.add(formats.statuses, places.STATUSES, { statuses: STATUSES });
       all.add(formats.properties, places.PROPERTIES, { properties: [] });
       all.add(formats.pages, places.PAGES, { pages: [WORK] });

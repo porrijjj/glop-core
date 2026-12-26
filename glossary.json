@@ -107,6 +107,8 @@
   "work": "Any record with a status category, such as an epic, task, or asset. A user is a record, not work. Also the default first page of a new project and a section of Details.",
   "parent": "A record that another record sits under in a list or table when both are there, such as an epic above its tasks or a manager above their direct reports. Different from a fork's origin, which stays a separate asset.",
   "layout": "The file that arranges pages and tabs on the dashboard.",
+  "format": "The number at the top of a saved file that tells glop how to read it.",
+  "edition": "The project-wide number in project.json that determines which version of glop can open the project. It increases whenever any file's format changes.",
   "extension": "A folder that adds to glop, such as asset types, a guide or file types. Every skill can be one.",
   "file type": "A file format glop can display, such as an image or video. Added by an extension along with its file extensions and rendering code.",
   "extension point": "A place in glop that extensions can add to, such as file types, views, sections and properties. Each one is a list in extension.json."

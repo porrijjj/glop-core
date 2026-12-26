@@ -1,7 +1,8 @@
 /** What a made-up project is about, for tests. */
 import { extensionIn, type InstalledExtension, type SavedExtension } from '#backend/files/extension.ts';
 import type { Statuses } from '#backend/files/formats.ts';
-import { OLDEST } from '#backend/files/version.ts';
+import { EDITION } from '#backend/files/edition.ts';
+import { VERSION } from '#backend/files/version.ts';
 import { SECTIONS } from '#backend/files/section.ts';
 import { VIEWS } from '#backend/files/view.ts';
 import type { Installed } from './from.ts';
@@ -13,7 +14,7 @@ export const EXTENSION = {
   name: 'Cakes',
   version: '1.2.0',
   about: 'Bake cakes.',
-  needs: [{ id: 'glop', version: OLDEST }],
+  needs: [{ id: 'glop', version: VERSION }],
   stages: ['bake', 'pack'].map((id) => ({
     id,
     name: id,
@@ -102,7 +103,7 @@ const nothing = { project: undefined, properties: undefined, pages: undefined, u
 export const SETUP = setupOf(
   {
     ...nothing,
-    project: { glop: OLDEST, name: 'Bakery', extensions: [{ id: EXTENSION.id, version: OLDEST }] },
+    project: { edition: EDITION, name: 'Bakery', extensions: [{ id: EXTENSION.id, version: '0.0.0' }] },
     statuses: statusesWith('Doing'),
   },
   all,

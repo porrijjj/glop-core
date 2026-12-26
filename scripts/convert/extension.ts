@@ -1,7 +1,7 @@
 /** What an area said until now, as an extension says it. */
 import { posix } from 'node:path';
 import { parsed } from '#backend/files/json.ts';
-import { OLDEST } from '#backend/files/version.ts';
+import { VERSION } from '#backend/files/version.ts';
 import type { Formats } from '#backend/rules/formats.ts';
 import { programs } from './programs.ts';
 
@@ -16,9 +16,9 @@ export function extensionFrom(text: string, about?: string): object {
   return {
     id,
     name,
-    version: OLDEST,
+    version: '0.0.0',
     about: about ?? `Make, change or review what belongs to ${name}.`,
-    needs: [{ id: 'glop', version: OLDEST }],
+    needs: [{ id: 'glop', version: VERSION }],
     asset_types: types.map((type) => Object.assign({}, type, { approval })),
     ...lists,
     tools: tools.map(({ script, ...tool }) => ({ ...tool, run: run(script) })),

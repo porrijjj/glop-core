@@ -6,8 +6,8 @@ import { broughtBy } from '#backend/extensions/brought.ts';
 import { extensionIn } from '#backend/files/extension.ts';
 import * as formats from '#backend/files/formats.ts';
 import { look } from '#backend/files/look.ts';
-import { fill, put } from '#backend/files/sample.ts';
-import { OLDEST } from '#backend/files/version.ts';
+import { fill, put, putProject } from '#backend/files/sample.ts';
+import { VERSION } from '#backend/files/version.ts';
 
 const EGGS = 'Buy eggs lantern-0';
 const LANTERN = 'Lantern lantern-0';
@@ -19,7 +19,7 @@ const flags = extensionIn(
     name: 'Flags',
     version: '1.0.0',
     about: 'Shows flags.',
-    needs: [{ id: 'glop', version: OLDEST }],
+    needs: [{ id: 'glop', version: VERSION }],
     properties: [
       { id: 'colors', name: 'Colors', types: ['task', 'asset'], kind: 'flags/stripes', after: 'priority' },
       { id: 'winds', name: 'Winds', types: ['asset'], kind: 'number' },
@@ -31,15 +31,14 @@ const flags = extensionIn(
 let extensions = [...INSTALLED().extensions, flags];
 const { root, here, asking, end } = bakery(() => ({ ...INSTALLED(), ...broughtBy(extensions, []), extensions }));
 const project = (...ids: readonly string[]) => {
-  const all = ids.map((id) => ({ id, version: OLDEST }));
-  put(root, 'glop/project.json', JSON.stringify({ glop: OLDEST, name: 'Bakery', extensions: all }));
+  putProject(root, { extensions: ids.map((id) => ({ id, version: '0.0.0' })) });
 };
 beforeAll(() => {
   const properties = [
     { id: 'priority', name: 'Priority', types: ['task'], kind: 'number' },
     { id: 'paint', name: 'Paint', types: ['asset'], kind: 'flags/stripes' },
   ];
-  put(root, 'glop/properties.json', JSON.stringify({ properties }));
+  put(root, 'glop/properties.json', JSON.stringify({ format: 1, properties }));
   project('cakes', 'flags');
 });
 afterAll(end);

@@ -362,7 +362,7 @@ And this as `flags/page/stripes.css`:
 - `types` says which records can have the property: `epic`, `task`, or `asset`.
 - `as` sets how glop saves, sorts, and searches values of a property kind: as `text`, `number`, or `date`. Your code receives the property's `value` and `name`.
 - `after` or `before` names the property yours stands next to. Without either, yours comes after the others.
-- **A project defines its own properties the same way in `glop/properties.json`,** without `after` and `before`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
+- **A project defines its own properties the same way in `glop/properties.json`,** without `after` and `before`: `{ "format": 1, "properties": [...] }`. They can have a kind from your extension too: `"kind": "flags/stripes"`.
 - If your code fails, the plain value is shown.
 - Without your extension, its values stay saved, but nobody can see or change them. A project's own property with one of your kinds shows its values as plain text.
 

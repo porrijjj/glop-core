@@ -1,9 +1,10 @@
 /**
  * What can happen to a task or an asset. Each event is a file of its own that nobody ever changes, so it leaves out what it
- * has nothing to say about.
+ * has nothing to say about. `formats.ts` says what the number is.
  */
 import { z } from 'zod';
 import { address } from '#calls/shapes/address.ts';
+import { saved } from './json.ts';
 import {
   anything,
   evidence,
@@ -75,15 +76,18 @@ const commentDeleted = signed('comment deleted', { comment: id });
 /** The record stays with everything that happened to it, and nobody sees it any more. */
 const deleted = event('deleted', {});
 
-export const taskEvent = z.discriminatedUnion('what', [
-  event('created', { to: word }),
-  event('moved', { to: word }),
-  event('assigned', { to: somebody.nullable() }),
-  commentOnTask,
-  commentEdited,
-  commentDeleted,
-  deleted,
-]);
+export const taskEvent = saved(
+  1,
+  z.discriminatedUnion('what', [
+    event('created', { to: word }),
+    event('moved', { to: word }),
+    event('assigned', { to: somebody.nullable() }),
+    commentOnTask,
+    commentEdited,
+    commentDeleted,
+    deleted,
+  ]),
+);
 
 /**
  * What this took the place of when somebody wrote it, which is one, or several to bring together what two branches did.
@@ -109,56 +113,59 @@ const judged = {
   data: anything.exactOptional(),
 };
 
-export const assetEvent = z.discriminatedUnion('what', [
-  event('created', {}),
-  signed('canceled', { why: text }),
-  event('resumed', {}),
-  /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
-  event('assigned', { step, to: somebody.nullable() }),
-  /** The files someone is still changing. They take the place of those named before. */
-  event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
-  /** The files of a step, in place of all it had. */
-  signed('handed in', {
-    step,
-    ...named,
-    follows,
-    files: z
-      .array(z.union([link, kept]))
-      .min(1)
-      .readonly(),
-    attachments: z.array(kept).readonly().exactOptional(),
-    note: text.exactOptional(),
-  }),
-  event('validated', {
-    ...judged,
-    follows,
-    validation: word,
-    outcome: z.enum(['pass', 'fail', 'open']),
-    file: z.union([address, path]).exactOptional(),
-    where: text.exactOptional(),
-    evidence: z.array(evidence).min(1).readonly().exactOptional(),
-  }),
-  signed('reviewed', {
-    ...judged,
-    ...named,
-    /** The reviews it takes the place of. */
-    follows,
-    verdict: z.enum(['approved', 'needs changes']),
-    /** What the reviewer was then. */
-    user_type: z.enum(['person', 'agent']),
-    /** The results the reviewer saw. Any other isn't covered. */
-    results: z.array(id),
-    evidence: z.array(kept).min(1).readonly().exactOptional(),
-  }),
-  commentOnAsset,
-  commentEdited,
-  commentDeleted,
-  deleted,
-]);
+export const assetEvent = saved(
+  1,
+  z.discriminatedUnion('what', [
+    event('created', {}),
+    signed('canceled', { why: text }),
+    event('resumed', {}),
+    /** Who works on a step, or nobody any more. Whoever hands in its files is their maker. */
+    event('assigned', { step, to: somebody.nullable() }),
+    /** The files someone is still changing. They take the place of those named before. */
+    event('live', { step, follows, files: z.array(z.union([link, file])).readonly() }),
+    /** The files of a step, in place of all it had. */
+    signed('handed in', {
+      step,
+      ...named,
+      follows,
+      files: z
+        .array(z.union([link, kept]))
+        .min(1)
+        .readonly(),
+      attachments: z.array(kept).readonly().exactOptional(),
+      note: text.exactOptional(),
+    }),
+    event('validated', {
+      ...judged,
+      follows,
+      validation: word,
+      outcome: z.enum(['pass', 'fail', 'open']),
+      file: z.union([address, path]).exactOptional(),
+      where: text.exactOptional(),
+      evidence: z.array(evidence).min(1).readonly().exactOptional(),
+    }),
+    signed('reviewed', {
+      ...judged,
+      ...named,
+      /** The reviews it takes the place of. */
+      follows,
+      verdict: z.enum(['approved', 'needs changes']),
+      /** What the reviewer was then. */
+      user_type: z.enum(['person', 'agent']),
+      /** The results the reviewer saw. Any other isn't covered. */
+      results: z.array(id),
+      evidence: z.array(kept).min(1).readonly().exactOptional(),
+    }),
+    commentOnAsset,
+    commentEdited,
+    commentDeleted,
+    deleted,
+  ]),
+);
 
 /** The way they are saved. */
-export type SavedTaskEvent = z.infer<typeof taskEvent>;
-export type SavedAssetEvent = z.infer<typeof assetEvent>;
+export type SavedTaskEvent = z.infer<typeof taskEvent.says>;
+export type SavedAssetEvent = z.infer<typeof assetEvent.says>;
 
 /** What became of a comment since. A deleted one has no words and no files any more. */
 interface Since {

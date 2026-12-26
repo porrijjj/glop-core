@@ -4,7 +4,7 @@ import { AtHome } from './at-home.ts';
 import { user } from './formats.ts';
 import { id } from './pieces.ts';
 
-const person = z.strictObject({ id, name: user.shape.name, color: user.shape.color.unwrap() });
+const person = z.strictObject({ id, name: user.says.shape.name, color: user.says.shape.color.unwrap() });
 export type You = Readonly<z.infer<typeof person>>;
 /** `others` were it before, each as they were last. */
 const format = person.extend({ others: z.array(person).exactOptional() });

@@ -2,18 +2,18 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { z } from 'zod';
-import { read, Unreadable, written } from './json.ts';
+import { type Format, read, Unreadable, written } from './json.ts';
 import { folderFor, locked, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
 export class AtHome<Of> {
   readonly #name: string;
-  readonly #format: z.ZodType<Of>;
+  readonly #format: Format<Of>;
 
   constructor(name: string, format: z.ZodType<Of>) {
     this.#name = name;
-    this.#format = format;
+    this.#format = { says: format };
   }
 
   /** `home` is the folder of whoever uses this computer. A file that nobody can read is refused, or it would be written over. */

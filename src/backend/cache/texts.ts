@@ -2,10 +2,10 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tooEarly } from '#backend/files/clock.ts';
+import { whyOther } from '#backend/files/edition.ts';
 import { type Files, inOrder, look, type Mark } from '#backend/files/look.ts';
 import * as places from '#backend/files/places.ts';
 import type { Problem } from '#backend/files/problems.ts';
-import { whyTooOld } from '#backend/files/version.ts';
 import type { Database, Steps } from './database.ts';
 import { isSame } from './media.ts';
 import { Refused } from './refused.ts';
@@ -79,9 +79,9 @@ export class Texts implements Files {
     );
   }
 
-  /** This glop could misread what a newer one has written. */
-  refuseTooNew(): void {
-    const why = whyTooOld(() => this.text(places.PROJECT));
+  /** What another glop has saved could be misread. */
+  refuseOther(): void {
+    const why = whyOther(() => this.text(places.PROJECT));
     if (why !== undefined) throw new Refused(why);
   }
 

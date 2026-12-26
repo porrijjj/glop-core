@@ -4,6 +4,17 @@ A project with a `glop` folder stores its epics, tasks, and assets there. Use th
 
 Edit only the project's settings files directly: its name in `project.json`, plus `statuses.json`, `properties.json`, `pages.json`, and `tags`. Run `glop project` afterward to list any problems.
 
+Every file starts with a `format` number that tells glop how to read it. Keep it unchanged when editing existing files, and include it at the top of any new file, such as `glop/tags/season.json`:
+
+```json
+{
+  "format": 1,
+  "name": "Season", "about": null, "icon": null, "several": false,
+  "tags": [{ "id": "winter", "name": "Winter", "about": "Only shown in winter." }],
+  "deleted": false
+}
+```
+
 ## Getting started
 
 1. Identify yourself by setting `GLOP_BY` to your name or passing `--by NAME` to commands that make changes. Agents also set `GLOP_INFO` with event details, such as `agent-model=NAME, agent-effort=NAME`.

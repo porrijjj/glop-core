@@ -6,7 +6,7 @@ import { extensionsIn, finding } from '#backend/extensions/file-types.ts';
 import { bakery } from '#backend/calls/sample.ts';
 import { WORK } from '#backend/files/first-page.ts';
 import { extensionIn } from '#backend/files/extension.ts';
-import { put } from '#backend/files/sample.ts';
+import { put, putProject } from '#backend/files/sample.ts';
 
 const CAKE = 'Lantern lantern-0';
 const ASSETS = { filters: { type: ['asset'] } };
@@ -85,8 +85,8 @@ test('a project can list the extensions that come with glop, and nobody has to i
   const own = extensionsIn(`${import.meta.dirname}/../../../../extensions`);
   const { root, asking, end: over } = bakery(() => finding(root, own)());
   end = over;
-  const extensions = own.map(({ id, version }) => ({ id, version }));
-  put(root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions }));
+  const extensions = own.map(({ id, version = '' }) => ({ id, version }));
+  putProject(root, { extensions });
   const project = await asking.project();
   expect(project.extensions).toEqual(own.map(({ id, name }) => ({ id, name, problems: [] })));
   expect(project.notices.join('\n')).not.toContain('not installed');
@@ -114,7 +114,11 @@ test.each([
 test('an icon that glop does not have is named, and what asked for it is still shown', async () => {
   const { root, asking } = bakeryWith({});
   const tabs = [{ id: 'all', name: 'All', icon: 'ladle', data: 'tasks', group: 'status', sort: 'name' }];
-  put(root, 'glop/pages.json', JSON.stringify({ pages: [{ id: 'mine', name: 'Mine', icon: 'spoon', tabs }] }));
+  put(
+    root,
+    'glop/pages.json',
+    JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', icon: 'spoon', tabs }] }),
+  );
   const { pages, notices } = await asking.project();
   expect(notices.filter((one) => one.startsWith('glop/pages.json'))).toEqual([
     expect.stringMatching(/Page Mine: .*spoon/u),
@@ -129,7 +133,7 @@ test.each([[{}], [{ needs: [{ id: 'glop', version: '900.0.0' }] }]])(
     const { root, asking } = bakeryWith(other);
     const tabs = ['assets', 'activity'].map((data) => ({ id: data, name: data, data }));
     const page = { id: 'mine', name: 'Mine', filter: { 'asset-type': ['cakes/cake'] }, tabs };
-    put(root, 'glop/pages.json', JSON.stringify({ pages: [page] }));
+    put(root, 'glop/pages.json', JSON.stringify({ format: 1, pages: [page] }));
     expect((await asking.project()).notices.filter((one) => one.includes('pages.json'))).toEqual([]);
     const { count } = await asking.find(ASSETS);
     expect((await asking.find({ tab: 'mine/assets' })).count).toBe(count);
@@ -166,7 +170,7 @@ test('a view without records has a tab for itself, and a tab that mixes this up 
     { id: 'board', name: 'Board', views: ['board'] },
     { id: 'empty', name: 'Empty' },
   ];
-  put(root, 'glop/pages.json', JSON.stringify({ pages: [{ id: 'mine', name: 'Mine', tabs }] }));
+  put(root, 'glop/pages.json', JSON.stringify({ format: 1, pages: [{ id: 'mine', name: 'Mine', tabs }] }));
   const { pages, notices } = await asking.project();
   expect(pages[0]?.tabs).toMatchObject([
     { id: 'alone', views: ['cakes/notes'], first: 'cakes/notes' },
@@ -202,7 +206,7 @@ test.each([
   ],
 ])('a mistake that somebody made in %s by hand is named with its file: %j', async (file, saved, why) => {
   const { root, asking } = bakeryWith({});
-  put(root, `glop/${file}.json`, JSON.stringify({ [file]: saved }));
+  put(root, `glop/${file}.json`, JSON.stringify({ format: 1, [file]: saved }));
   expect((await asking.project()).notices).toContainEqual(expect.stringContaining(`glop/${file}.json: ${why}`));
 });
 
@@ -219,7 +223,7 @@ test.each([
   const own = [...mine({}), ...mine({ id: 'done', name: 'Done' })];
   const [page] = mine({});
   const pages = [WORK, { ...page, tabs: own.flatMap(({ tabs }) => tabs) }];
-  put(root, 'glop/pages.json', JSON.stringify({ default_page: named, pages }));
+  put(root, 'glop/pages.json', JSON.stringify({ format: 1, default_page: named, pages }));
   const { opens, notices } = await asking.project();
   expect(opens).toEqual(place);
   expect(notices.filter((one) => one.includes('pages.json'))).toEqual(wrong);
@@ -230,7 +234,7 @@ test('two asset types with one name say which extension they are from', async ()
   const made = bakery(() => ({ ...INSTALLED(), extensions: [installed({}), pies] }));
   ({ end } = made);
   const extensions = ['cakes', 'pies'].map((id) => ({ id, version: '0.0.0' }));
-  put(made.root, 'glop/project.json', JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions }));
+  putProject(made.root, { extensions });
   const { properties } = await made.asking.project();
   const named = [{ name: 'Cake (Cakes)' }, { name: 'Cake (Pies)' }];
   expect(properties.find(({ name }) => name === 'Asset type')).toMatchObject({ choices: named });

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { bakery, EXTENSION, INSTALLED, newProject, remove, zipOf } from '#backend/calls/sample.ts';
+import { bakery, EXTENSION, INSTALLED, newProject, putProject, remove, zipOf } from '#backend/calls/sample.ts';
 import { command } from '#ways/command.ts';
 
 const KNIFE = 'https://example.com/knife.zip';
@@ -147,10 +147,7 @@ test('an extension that can be used stays when the tools of the next one can not
 test('a tool that a project brings is never started', async () => {
   writeFileSync(join(project.root, 'extension.json'), JSON.stringify(PIES));
   writeFileSync(join(project.root, 'knife.lock'), 'one');
-  writeFileSync(
-    join(project.root, 'glop/project.json'),
-    JSON.stringify({ glop: '0.0.0', name: 'Bakery', extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] }),
-  );
+  putProject(project.root, { extensions: [{ id: 'pies', version: '1.0.0', from: KNIFE }] });
   expect((await run('tool', 'slice')).text).toContain('slice is not a tool. No tools are installed');
   await run('project');
   expect([programs(), started]).toEqual([[], []]);

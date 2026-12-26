@@ -57,7 +57,7 @@ test.each([Number.NaN, Number.POSITIVE_INFINITY])(
   },
 );
 
-test('nothing is changed by a glop that is too old, or while nobody can say which one a project needs', () => {
+test('nothing is changed in a project that another glop saved, or while nobody can read what it says', () => {
   const says = readFileSync(join(root, places.PROJECT), 'utf8');
   const before = everything();
   const saving = (project: string) => () => {
@@ -66,14 +66,29 @@ test('nothing is changed by a glop that is too old, or while nobody can say whic
       all.edit(formats.task, eggs(), about('Ten.'));
     });
   };
-  const newer = JSON.stringify({ format: 9, glop: '99.10.0', new: true });
-  expect(saving(newer)).toThrow('This project requires glop 99.10.0 or newer (current: ');
+  const newer = JSON.stringify({ format: 9, edition: 9, new: true });
+  expect(saving(newer)).toThrow('This project requires a newer version of glop');
   expect(saving(`<<<<<<< one\n${newer}\n=======\n${says}\n>>>>>>> other\n`)).toThrow(
     'contains Git merge conflict markers',
   );
-  expect(saving(says.replace('{', '{"format":2,'))).toThrow('unsupported format version 2');
+  expect(saving(says.replace('"format": 1', '"format": 2'))).toThrow('project.json: requires a newer version of glop');
   put(root, places.PROJECT, says);
   expect(everything()).toEqual(before);
+});
+
+test.each([
+  ['"format": 2', 'requires a newer version of glop; update glop'],
+  ['"format": 0', 'uses an older format that this version of glop cannot read'],
+  ['"other": 1', 'missing format; expected format 1'],
+])('a file with %s is refused for that alone, and nothing else is', (says, why) => {
+  const place = places.textOf('tasks', sample.milk.place);
+  const before = readFileSync(join(root, place), 'utf8');
+  put(root, place, before.replace('"format": 1', says).replace('"name"', '"called"'));
+  const files = onDisk(root);
+  const { tasks, problems } = outline(files);
+  const wrong = [...tasks.values()].flatMap((one) => readTask(files, one).problems);
+  put(root, place, before);
+  expect([...problems, ...wrong]).toEqual([{ place, why, isLost: true }]);
 });
 
 test('a change that fails halfway is undone', () => {
@@ -113,7 +128,7 @@ test('a file with a name that is taken gets a number, and the same file is not c
 /** Puts a move into the project as if another computer had saved it this much later than now. */
 function movedLater(hours: number, id: string): string {
   const place = places.eventAt(sample.milk.place, new Date(Date.now() + hours * 3_600_000), id);
-  put(root, place, '{ "what": "moved", "to": "done" }');
+  put(root, place, '{ "format": 1, "what": "moved", "to": "done" }');
   return place;
 }
 const milk = () => {
@@ -225,7 +240,7 @@ test('programs that save at the same moment lose nothing', async () => {
           properties: [...properties, { id: 'p' + properties.length, name: 'P', types: ['task'], kind: 'text' }],
         }));
       });`;
-  put(root, places.PROPERTIES, '{ "properties": [] }');
+  put(root, places.PROPERTIES, '{ "format": 1, "properties": [] }');
   const run = () => running(program);
   expect(await Promise.all([run(), run(), run(), run()])).toEqual([0, 0, 0, 0]);
   expect(readShared(onDisk(root)).value.properties?.properties).toHaveLength(40);
