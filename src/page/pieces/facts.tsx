@@ -59,9 +59,9 @@ export function QuietLine({ facts, at, note, end }: LineProps) {
 /** Without a width of its own it never moves anything into another line. */
 const Note = ({ says, end }: { says: string; end: ReactNode }) => (
   <span className="flex min-w-0 flex-auto items-baseline">
-    <span className="cut-short w-0 max-w-max grow">
+    <span className="flex w-0 max-w-max grow items-baseline overflow-x-clip">
       <Between />
-      {says}
+      <span className="cut-short">{says}</span>
     </span>
     <span className="flex-none">{end}</span>
   </span>
