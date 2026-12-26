@@ -74,7 +74,7 @@ export const you = call({
       .optional()
       .describe('Your name. Saved in each project you edit, where others in that project can read it'),
     color: userColor.optional().describe('Avatar color (assigned automatically if omitted)'),
-    as: words.optional().describe('Use an existing user from a project (for example, on another computer): ID or name'),
+    as: words.optional().describe('Switch to an existing user set up here or on a project team: ID or name'),
     /** The one they are in. If they are on its team, a new name or color is there at once. */
     project: projectId.optional().describe('Current project to update right away if you are already on its team'),
   }),

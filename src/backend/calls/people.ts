@@ -1,8 +1,8 @@
-/** The people on the teams of all projects here, and who of them uses this computer. */
+/** The people on the teams of all projects here or set up on this computer, and who of them uses it. */
 import { pictureOf } from '#backend/cache/made/picture.ts';
 import { sortKey } from '#backend/cache/order.ts';
 import { teamIn } from '#backend/files/team.ts';
-import { youOn } from '#backend/files/you.ts';
+import { knownOn, youOn } from '#backend/files/you.ts';
 import type { User } from '#backend/rules/team.ts';
 import type { Given, Taken } from '#calls/call.ts';
 import type { calls } from '#calls/list.ts';
@@ -34,9 +34,11 @@ export function teamAndYou(team: readonly User[], home: string) {
   return { users, you: users.find(({ id }) => id === you?.id) ?? you };
 }
 
-/** Each only once, the way the first project they are in has them. */
+/** Each only once, the way this computer knows them, or else the first project they are in. A new name is here before it is there. */
 export function peopleOn(here: Here): readonly Known[] {
-  const all = new Map<string, Known>();
+  const all = new Map<string, Known>(
+    knownOn(here.home).map((one) => [one.id, { ...one, type: 'person', projects: [] }]),
+  );
   for (const project of here.all().filter(({ state }) => state !== 'missing'))
     for (const [id, { name, type, color }] of teamIn(project.folder)) {
       if (type !== 'person') continue;

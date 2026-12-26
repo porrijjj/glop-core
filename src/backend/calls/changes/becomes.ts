@@ -9,7 +9,7 @@ import type { Taken } from '#calls/call.ts';
 import type { you as definition } from '#calls/projects.ts';
 import { userColor } from '#calls/shapes/records.ts';
 
-/** Somebody who is on the team of a project here. */
+/** Somebody who is on the team of a project here, or was set up on this computer. */
 function personCalled(here: Here, called: string) {
   const people = peopleOn(here);
   const [why] = unclear(people, called);
