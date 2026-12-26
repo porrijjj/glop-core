@@ -7,7 +7,7 @@ import { tell } from '#ways/tell.ts';
 export function choosing(home: string, window: BrowserWindow) {
   let last: string | undefined;
   return async () => {
-    const beside = last ?? knownOn(home)[0]?.folder; // projects mostly lie side by side
+    const beside = last ?? knownOn(home).saved[0]?.folder; // projects mostly lie side by side
     const { filePaths } = await dialog.showOpenDialog(window, {
       properties: ['openDirectory', 'createDirectory'],
       ...(beside !== undefined && { defaultPath: dirname(beside) }),

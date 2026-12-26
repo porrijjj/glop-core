@@ -14,10 +14,12 @@ export const projectFor =
   (home: string): Answers<typeof definition> =>
   (now) => {
     const { all, notices, setup, types, version } = now;
+    const { users, you, whyNoYou } = teamAndYou(setup.team, home);
     return {
       version,
       name: setup.name,
-      ...teamAndYou(setup.team, home),
+      users,
+      you,
       pages: all.pages.map(({ id, name, icon, tabs }) =>
         Object.assign({ id, name, tabs: tabs.map((tab) => tabOf(tab, all)) }, icon !== undefined && { icon }),
       ),
@@ -33,7 +35,7 @@ export const projectFor =
         return { id, name, icon, lines, ...(opens && { opens }), ...drawnBy(view) };
       }),
       fileTypes: types.map((type) => fileTypeOf(type, now.wrongTypes)),
-      notices: [...notices],
+      notices: [...(whyNoYou === undefined ? [] : [whyNoYou]), ...notices],
       shut: [...now.shutNotices],
       extensions: setup.extensions.map(({ id, name, problems }) => ({ id, name, problems: [...problems] })),
     };

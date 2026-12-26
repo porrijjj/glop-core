@@ -21,6 +21,9 @@ function uses(project: string, id: string): boolean {
 
 /** `project` is the one that somebody is in, which glop can still know nothing of. */
 export function projectsWith(home: string, id: string, project: string | undefined): string[] {
-  const projects = new Set([...(project === undefined ? [] : [project]), ...knownOn(home).map(({ folder }) => folder)]);
+  const projects = new Set([
+    ...(project === undefined ? [] : [project]),
+    ...knownOn(home).saved.map(({ folder }) => folder),
+  ]);
   return [...projects].filter((one) => uses(one, id));
 }

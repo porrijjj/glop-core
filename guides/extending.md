@@ -8,7 +8,7 @@ Make a folder `flags` outside any project, and put this in `flags/extension.json
 
 ```json
 {
-  "id": "flags", "name": "Flags", "version": "0.1.0",
+  "format": 1, "id": "flags", "name": "Flags", "version": "0.1.0",
   "about": "Make, change or review flags. Use it for every banner in a game.",
   "needs": [{ "id": "glop", "version": "0.0.0" }],
   "asset_types": [{

@@ -88,7 +88,7 @@ function allLost(
 export const missingIn = (home: string, extension: InstalledExtension): string[] =>
   allLost(
     onDisk(extension.folder),
-    extension.prepare.length === 0 || list.read(home)?.find(({ id }) => id === extension.id)?.prepared !== undefined,
+    extension.prepare.length === 0 || list.read(home).find(({ id }) => id === extension.id)?.prepared !== undefined,
     extension,
   );
 

@@ -1,19 +1,25 @@
 /** What glop remembers for somebody on this computer, whatever the project. It is in their own folder, and nobody else can read it. */
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { z } from 'zod';
 import { type Format, read, Unreadable, written } from './json.ts';
 import { folderFor, locked, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
 
+/**
+ * One of those files. Its format rises when files that are saved already would stop being valid or mean something else, and
+ * also when an older glop would refuse what this one writes, such as a new field. Nobody but its own number keeps that one away.
+ */
 export class AtHome<Of> {
   readonly #name: string;
   readonly #format: Format<Of>;
+  readonly #advice: string;
 
-  constructor(name: string, format: z.ZodType<Of>) {
+  /** `advice` says what to do about one that is broken. */
+  constructor(name: string, format: Format<Of>, advice = 'Fix it or delete it to start fresh') {
     this.#name = name;
-    this.#format = { says: format };
+    this.#format = format;
+    this.#advice = advice;
   }
 
   /** `home` is the folder of whoever uses this computer. A file that nobody can read is refused, or it would be written over. */
@@ -24,7 +30,18 @@ export class AtHome<Of> {
       return read(this.#format, readFileSync(file, 'utf8'), () => {});
     } catch (error) {
       const why = error instanceof Unreadable ? error.message.replaceAll('\n', ', ') : String(error);
-      throw new Unreadable(`Could not read ${file}: ${why}. Fix it or delete it to start fresh`, { cause: error });
+      const isBroken = error instanceof Unreadable && error.format === undefined;
+      throw new Unreadable(`Could not read ${file}: ${why}${isBroken ? `. ${this.#advice}` : ''}`, { cause: error });
+    }
+  }
+
+  /** The same for what can go on without it. `why` is set when nobody can read it. */
+  tried(home: string): { readonly saved?: Of | undefined; readonly why?: string } {
+    try {
+      return { saved: this.read(home) };
+    } catch (error) {
+      if (error instanceof Unreadable) return { why: error.message };
+      throw error;
     }
   }
 

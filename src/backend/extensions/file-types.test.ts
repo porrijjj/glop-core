@@ -22,10 +22,17 @@ afterEach(() => {
 /** Installs an extension with one type of file. `other` is what it says besides or instead of that. */
 const bring = (id: string, backend: string, other: object = {}) => {
   const type = { id, name: 'Level', icon: 'grid', endings: { '.level.json': {} }, cover: true, backend: 'level.mjs' };
-  const says = { id, name: id, version: '1.0.0', about: 'Levels.', needs: [{ id: 'glop', version: '0.0.0' }] };
+  const says = {
+    format: 1,
+    id,
+    name: id,
+    version: '1.0.0',
+    about: 'Levels.',
+    needs: [{ id: 'glop', version: '0.0.0' }],
+  };
   put(folder, `some/${id}/extension.json`, JSON.stringify({ ...says, file_types: [{ ...type, ...other }] }));
   put(folder, `some/${id}/level.mjs`, backend);
-  list.change(folder, (all = []) => [...all.filter((one) => one.id !== id), { id, folder: join(folder, 'some', id) }]);
+  list.change(folder, (all) => [...all.filter((one) => one.id !== id), { id, folder: join(folder, 'some', id) }]);
 };
 const typesNow = () => finding(folder, extensionsIn(OWN))().types;
 

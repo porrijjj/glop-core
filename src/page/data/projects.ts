@@ -6,8 +6,14 @@ import type { ProjectId } from '#calls/shapes/ids.ts';
 import { addressOf } from './address.ts';
 import { useConnection, whyNot } from './connection.ts';
 
+const useAll = () => useQuery(useConnection().ask.projects.queryOptions({})).data;
+
 /** None while glop hasn't said it. */
-export const useProjects = () => useQuery(useConnection().ask.projects.queryOptions({})).data?.projects ?? [];
+export const useProjects = () => useAll()?.projects ?? [];
+
+const NONE: readonly string[] = [];
+/** What is wrong on this computer, whatever the project. */
+export const useNotices = () => useAll()?.notices ?? NONE;
 
 type Chosen = NonNullable<Awaited<ReturnType<App['chooseFolder']>>>;
 

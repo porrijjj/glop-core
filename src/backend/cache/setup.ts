@@ -58,7 +58,7 @@ export function setupOf(shared: Shared, installed: InstalledHere): WholeSetup {
   const { properties: own } = shared.properties ?? { properties: [] };
   const tags = tagsOf(shared.tags);
   const needs = shared.project?.extensions ?? [];
-  const { notices, ...needed } = neededBy(needs, installed.extensions, tags);
+  const { notices, ...needed } = neededBy(needs, installed, tags);
   const { extensions, withAssets } = needed;
   const uses = new Set([...installed.own, ...needed.uses]);
   const all = Array.from(withAssets.values(), ({ extension }) => extension);

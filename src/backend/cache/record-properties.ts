@@ -55,7 +55,7 @@ export function addedBy(
 ): AddedProperties & { readonly notices: readonly string[] } {
   const isStrange = (extension: string) => !uses.has(extension) && !without.has(extension);
   const whyWithout = (extension: string) =>
-    uses.has(extension) ? undefined : (without.get(extension) ?? notNeeded(extension, installed.extensions));
+    uses.has(extension) ? undefined : (without.get(extension) ?? notNeeded(extension, installed));
   const kinds = kindsFor(installed, uses);
   const isTaken = isTakenBy(groups);
   const notices: string[] = [];

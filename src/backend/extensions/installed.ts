@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { AtHome } from '#backend/files/at-home.ts';
 import { EXTENSION, extensionIn, type InstalledExtension, nothingIn } from '#backend/files/extension.ts';
+import { ListAtHome } from '#backend/files/list-at-home.ts';
 import { word } from '#backend/files/pieces.ts';
 import { MADE } from '#backend/files/places.ts';
 import { whyNot } from '#backend/files/saving.ts';
@@ -21,7 +21,7 @@ const known = z.strictObject({
   prepared: z.string().exactOptional(),
 });
 export type Known = z.infer<typeof known>;
-export const list = new AtHome('extensions.json', z.array(known));
+export const list = new ListAtHome('extensions.json', 'extensions', 1, known);
 
 /** Where glop puts extensions. Each has a folder, and each of its versions one of its own in there. */
 export const allIn = (home: string): string => join(home, MADE, 'extensions');
@@ -48,15 +48,15 @@ function lookAt(id: string, folder: string): string | InstalledExtension {
     return contentIn(folder) ?? { ...nothingIn(id, folder), why: gone };
   } catch (error) {
     if (!(error instanceof NotSaved)) throw error;
-    return { ...nothingIn(id, folder), why: `Cannot read extension ${id}: ${error.message}` };
+    return { ...nothingIn(id, folder), why: `Could not read extension ${id}: ${error.message}` };
   }
 }
 
-/** Gives what is installed right now. It reads a file again only when that says something else than before. */
-export function findExtensions(home: string): () => readonly InstalledExtension[] {
+/** Gives what each of them says right now. It reads a file again only when that says something else than before. */
+export function reading(): (all: readonly Known[]) => readonly InstalledExtension[] {
   const read = new Map<string, { readonly content: string; readonly extension: InstalledExtension }>();
-  return () =>
-    (list.read(home) ?? []).map(({ id, folder }) => {
+  return (all) =>
+    all.map(({ id, folder }) => {
       const content = lookAt(id, folder);
       if (typeof content !== 'string') return content;
       const before = read.get(id);
@@ -67,6 +67,21 @@ export function findExtensions(home: string): () => readonly InstalledExtension[
     });
 }
 
+/** The same for whoever can go on without them. `why` is set when nobody can read which ones there are. */
+export function triedExtensions(
+  home: string,
+  read = reading(),
+): { readonly extensions: readonly InstalledExtension[]; readonly why?: string } {
+  const { saved, ...rest } = list.tried(home);
+  return { extensions: read(saved), ...rest };
+}
+
+/** Gives what is installed right now. */
+export function findExtensions(home: string): () => readonly InstalledExtension[] {
+  const read = reading();
+  return () => read(list.read(home));
+}
+
 /** Where each one is from, which is its folder when somebody works on it there. */
 export const placesOn = (home: string): ReadonlyMap<string, string> =>
-  new Map((list.read(home) ?? []).map(({ id, folder, from = folder }) => [id, from]));
+  new Map(list.read(home).map(({ id, folder, from = folder }) => [id, from]));

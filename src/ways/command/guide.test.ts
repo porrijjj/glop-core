@@ -46,6 +46,10 @@ test('an agent finds the guide of an extension as long as that is installed', as
   expect(readFileSync(join(skill('.agents'), 'SKILL.md'), 'utf8')).toBe(said);
   expect(await run('guide', 'cakes')).toMatch(/^Bake it\.\n\nReferenced files are in .*guides$/u);
   expect(await run('guide')).toMatch(/^Start here\.[^]*glop guide cakes/u);
+  const list = readFileSync(join(home, '.glop/extensions.json'), 'utf8');
+  put(home, '.glop/extensions.json', '{"format": 2}');
+  expect(await run('guide')).toMatch(/^Start here\.[^]*extensions\.json: requires a newer/u);
+  put(home, '.glop/extensions.json', list);
   put(guides, 'extending.md', 'Write it.');
   expect(await run('guide', 'extending')).toMatch(/^Write it\./u);
   remove(join(home, '.agents/skills/glop'));

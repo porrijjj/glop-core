@@ -13,7 +13,7 @@ import { extensionFiles, unpack } from './unpacked.ts';
 /** An extension by the ID it gives itself. Refuses one that nobody could use. */
 function usable(folder: string, content: string | undefined, from: string): InstalledExtension {
   if (content === undefined) throw new NotSaved(`No extension found in ${from}: missing ${EXTENSION}`);
-  const id = idIn(content);
+  const id = idIn(content, from);
   if (id === undefined) throw new NotSaved(`${EXTENSION} in ${from} is missing a valid id`);
   const extension = extensionIn(id, folder, content);
   if (extension.why !== undefined) throw new NotSaved(extension.why);
@@ -24,7 +24,7 @@ const isOwn = ({ from }: Known) => from !== undefined;
 
 /** From now on this one counts. Until then the one before did, so there is never half of one. */
 function count(home: string, now: Known): void {
-  list.change(home, (all = []) => {
+  list.change(home, (all) => {
     const before = all.find(({ id }) => id === now.id);
     if (before && isOwn(before) && before.folder !== now.folder) leave(before.folder);
     // It keeps its place, since the first one that brings a file ending has it
@@ -64,7 +64,7 @@ const foldersIn = (folder: string) =>
 
 /** Deletes the versions that were replaced, and what a glop left that was stopped halfway. */
 function tidy(home: string): void {
-  const kept = new Set((list.read(home) ?? []).map(({ folder }) => folder));
+  const kept = new Set(list.read(home).map(({ folder }) => folder));
   for (const folder of foldersIn(allIn(home)).flatMap(foldersIn))
     if (!kept.has(folder) && Date.now() - statSync(folder).mtimeMs > LONG) drop(folder);
 }
@@ -135,7 +135,7 @@ export async function installZip(
       unpack(files, folder);
     });
     const { why, done } = await trying(home, extension, world);
-    if (why !== undefined && list.read(home)?.some((one) => one.id === id) === true)
+    if (why !== undefined && list.read(home).some((one) => one.id === id))
       throw new NotSaved(`${why}\nThe previous version was kept`);
     count(home, { id, folder, from, ...done });
     return { extension, why };
@@ -147,9 +147,9 @@ export async function installZip(
 
 /** Gives where it was, or nothing when it wasn't there. A folder that somebody works in stays as it is. */
 export function uninstall(home: string, id: string): { readonly kept: string | undefined } | undefined {
-  const found = list.read(home)?.find((one) => one.id === id);
+  const found = list.read(home).find((one) => one.id === id);
   if (!found) return undefined;
-  list.change(home, (all = []) => all.filter((one) => one.id !== id));
+  list.change(home, (all) => all.filter((one) => one.id !== id));
   if (!isOwn(found)) return { kept: found.folder };
   drop(found.folder); // another version can just be on its way
   tidy(home);

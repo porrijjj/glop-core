@@ -5,6 +5,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { AtHome } from './at-home.ts';
+import { saved } from './json.ts';
 
 /** Below those that systems give to programs for a moment, and above those that browsers refuse. */
 const PORTS = [20_000, 32_000] as const;
@@ -15,7 +16,7 @@ const format = z.strictObject({
   secret: z.string().min(43),
 });
 export type Serving = Readonly<z.infer<typeof format>>;
-const serving = new AtHome('serve.json', format);
+const serving = new AtHome('serve.json', saved(1, format));
 
 const fresh = (): Serving => ({ port: randomInt(...PORTS), secret: randomBytes(32).toString('base64url') });
 

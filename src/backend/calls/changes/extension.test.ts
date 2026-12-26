@@ -41,7 +41,7 @@ test.each([
 );
 
 test.each([
-  [{ stages: 'bake' }, 'Cannot read extension cakes. Fix /made-up/cakes/extension.json: stages'],
+  [{ stages: 'bake' }, 'Could not read extension cakes. Fix /made-up/cakes/extension.json: stages'],
   [{ needs: [{ id: 'glop', version: '900.0.0' }], stages: 'new' }, 'Cakes requires glop 900.0.0 or newer (current: '],
   [{ needs: [{ id: 'pies', version: '1.0.0' }] }, 'needs.0.id: needs can only list glop'],
 ])('without an extension that works, its assets stay, and nobody changes them: %j', async (other, why) => {

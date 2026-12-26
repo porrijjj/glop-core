@@ -21,9 +21,10 @@ export const withGuide = (all: readonly InstalledExtension[]): readonly Installe
 export const ownGuide = (folder: string, name: string): string | undefined =>
   OWN_GUIDES.includes(name) ? guideIn(folder, `${name}.md`) : undefined;
 
-/** What to read first. It names the guides of the extensions. */
-export function firstGuide(folder: string, all: readonly InstalledExtension[]): string {
-  const others = withGuide(all).map(({ id, about = '' }) => `- \`${typedFor(id)}\`: ${about}`);
+/** What to read first. It names the guides of the extensions, or `why` nobody can tell which there are. */
+export function firstGuide(folder: string, all: readonly InstalledExtension[], why?: string): string {
+  const named = withGuide(all).map(({ id, about = '' }) => `- \`${typedFor(id)}\`: ${about}`);
+  const others = why === undefined ? named : [why];
   return [guideIn(folder, 'start.md'), ...(others.length > 0 ? [['Extension guides', ...others].join('\n')] : [])].join(
     '\n\n',
   );

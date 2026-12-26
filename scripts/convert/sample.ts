@@ -17,7 +17,7 @@ export const installedOf = (name: string): InstalledExtension[] =>
   Object.entries(inputOf(name)).flatMap(([place, { text }]) => {
     if (!place.endsWith('/area.json')) return [];
     const { id } = JSON.parse(text) as { readonly id: string };
-    return [extensionIn(id, dirname(place), JSON.stringify(extensionFrom(text)))];
+    return [extensionIn(id, dirname(place), JSON.stringify({ format: 1, ...extensionFrom(text) }))];
   });
 export const areasOf = (name: string): Area[] =>
   installedOf(name).flatMap(({ forAssets }) => (forAssets ? [{ extension: forAssets, icon: 'star' }] : []));

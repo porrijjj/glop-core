@@ -59,7 +59,7 @@ async function started(here: Here, home: string, options: Omit<Parameters<typeof
 /** Gives none when another one runs already. `over` resolves once it has ended. */
 export async function keepServing({ home, finds, page, rest = REST }: Options) {
   keepLog();
-  const here = new Here(knownOn(home), finds, home, { isThorough: true });
+  const here = new Here(knownOn(home).saved, finds, home, { isThorough: true });
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
   let leaving: NodeJS.Timeout | undefined;
   const does: Does = {

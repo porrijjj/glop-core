@@ -3,7 +3,7 @@ import type { ForAssets } from '#backend/files/for-assets.ts';
 import { type AssetTypes, assetTypesOf } from '#backend/rules/asset-type.ts';
 import { besideExtension, type ProjectTags } from '#backend/rules/tags.ts';
 import { extensionOf } from '#backend/rules/whole-ids.ts';
-import { type InstalledExtension, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
+import { type AllInstalled, type Wanted, type WantedHere, wantedOf } from './wanted.ts';
 
 /** An extension with the tags that the project adds to it. */
 export interface ExtensionHere {
@@ -67,7 +67,7 @@ function extensionOfWanted(
 /** All that a project needs, each with its address if it has one, and what somebody has to correct about it first. */
 export function neededBy(
   needs: readonly Wanted[],
-  installed: readonly InstalledExtension[],
+  installed: AllInstalled,
   tags: Parameters<typeof extensionOfWanted>[1],
 ) {
   const wanted = wantedOf(needs, installed);
