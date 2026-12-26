@@ -5,8 +5,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 import { find } from '#calls/find.ts';
-import { spot } from '#calls/shapes/activity.ts';
-import { commentId, recordId } from '#calls/shapes/ids.ts';
+import { recordId } from '#calls/shapes/ids.ts';
 import { useProject } from './project.ts';
 
 const { filters, folds, group, sort, under } = find.takes.shape;
@@ -110,15 +109,6 @@ export const memory = {
   against: visit('against', z.string()),
   /** How the two are compared, and how far across the change from one to the other is. */
   comparison: visit('comparison', z.object({ way: z.string().optional(), cut: z.number().min(0).max(100).optional() })),
-  /** What is being written there and isn't sent. */
-  text: visit('text', z.string()),
-  /**
-   * What was sent from there and nobody knows to be saved, with the ID it had. Sent again as it was, it has that ID again, so
-   * glop saves it only once also when only its answer was lost.
-   */
-  sent: visit('sent', z.object({ what: z.string(), id: commentId })),
-  /** What in a file that is about. */
-  spot: visit('spot', spot),
   /** Which file of a step somebody looks at, where one is being made and one was handed in. */
   moment: visit('moment', z.enum(['working', 'handed-in'])),
   /** The chosen comment on a file. */
@@ -146,17 +136,6 @@ export function useMemory<T>(one: Memory<T>, place = '') {
     [one, id, place],
   );
   return [value, change] as const;
-}
-
-/** Those of these places at which something is remembered that counts. */
-export function usePlaces<T>(one: Memory<T>, places: readonly string[], counts: (value: T) => boolean) {
-  const { id } = useProject();
-  const isHeld = (place: string) => {
-    const value = one.recall(id, place);
-    return value !== undefined && counts(value);
-  };
-  // As one text, so it is the same until something changes
-  return new Set(useSyncExternalStore(listen, () => places.filter(isHeld).join('\n')).split('\n'));
 }
 
 /**

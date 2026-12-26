@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { z } from 'zod';
-import { read, Unreadable } from './json.ts';
+import { read, Unreadable, written } from './json.ts';
 import { folderFor, locked, PATIENCE } from './lock.ts';
 import { MADE } from './places.ts';
 import { moveTo } from './saving.ts';
@@ -33,7 +33,7 @@ export class AtHome<Of> {
     const save = () => {
       const now = work(this.read(home));
       const draft = join(folderFor(home), `${this.#name}.new`);
-      writeFileSync(draft, `${JSON.stringify(now, undefined, 2)}\n`, { flush: true, mode: 0o600 });
+      writeFileSync(draft, written(this.#format, now), { flush: true, mode: 0o600 });
       moveTo(draft, join(home, MADE, this.#name));
       return now;
     };

@@ -3,6 +3,7 @@ import type { Comment } from '#calls/shapes/activity.ts';
 import type { File } from '#calls/shapes/files.ts';
 import type { RecordId, StepId } from '#calls/shapes/ids.ts';
 import { useHasDraft, useNewComment } from '#page/data/comments.ts';
+import { useDraft } from '#page/data/drafts.ts';
 import { memory, useMemory } from '#page/data/memory.ts';
 import type { Talk } from '#page/viewer/talk.ts';
 import type { Shown } from '#page/views/facts.tsx';
@@ -21,8 +22,7 @@ const draftOf = (path: string, { record, step }: Known['of']) => `file/${record}
 
 export function useTalk(place: string, { shown, file, of, comments }: Known): Talk {
   const draft = draftOf(file.path, of);
-  const [text = '', write] = useMemory(memory.text, draft);
-  const [spot, hold] = useMemory(memory.spot, draft);
+  const { text = '', spot, write, hold } = useDraft(draft);
   const [chosen, choose] = useMemory(memory.chosen, place);
   const { failed, sending, add } = useNewComment(of.record, draft);
   const hasDraft = useHasDraft(comments);

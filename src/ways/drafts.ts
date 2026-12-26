@@ -1,0 +1,21 @@
+/** Takes what was written last in a page that closes, because its WebSocket ends before that is sent. */
+import type { IncomingMessage } from 'node:http';
+import type { Here } from '#backend/calls/here.ts';
+import { doing } from '#backend/calls/list.ts';
+import { refusalIn } from '#backend/calls/refusal.ts';
+import { keepDraft } from '#calls/comments.ts';
+import { bodyOf } from './body.ts';
+
+/** No browser sends more for a page that is gone. */
+const MOST = 65_536;
+
+export async function takeDraft(here: Here, request: IncomingMessage): Promise<boolean> {
+  try {
+    const { data } = keepDraft.takes.safeParse(JSON.parse(String(await bodyOf(request, MOST))));
+    if (data) await doing('keepDraft')(here, data);
+    return data !== undefined;
+  } catch (error) {
+    if (error instanceof SyntaxError || refusalIn(error) !== undefined) return false;
+    throw error;
+  }
+}

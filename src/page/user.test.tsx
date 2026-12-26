@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { expect, onTestFinished, test, vi } from 'vitest';
-import { does, EXAMPLE, glopWith } from '#page/testing/glop.ts';
+import { expect, onTestFinished, test } from 'vitest';
+import { EXAMPLE, glopWith } from '#page/testing/glop.ts';
 import { soon } from '#page/testing/soon.ts';
 import { openPage } from './open.tsx';
 
@@ -39,16 +39,12 @@ async function windows() {
   location.hash = `#/tasks/all?over=record/${EXAMPLE.lanterns}`;
   onTestFinished(() => {
     document.body.replaceChildren();
-    sessionStorage.clear();
-    dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
   });
   const glop = await glopWith();
   onTestFinished(glop.close);
-  const comment = vi.spyOn(does, 'comment');
-  onTestFinished(() => comment.mockRestore());
   const { calls, end } = await glop.start();
   onTestFinished(end);
-  return { here: openWindow(calls), other: openWindow(calls), comment };
+  return { here: openWindow(calls), other: openWindow(calls) };
 }
 
 test('your new name shows in every window', async () => {
@@ -63,21 +59,21 @@ test('your new name shows in every window', async () => {
   expect(here.isOpen()).toBe(false);
 });
 
-test('what was already written is sent by the user you switched to, also from another window', async () => {
-  const { here, other, comment } = await windows();
-  const box = () => other.page.querySelector('dialog textarea');
-  await soon(() => expect(box()).not.toBeNull());
-  write(box(), 'Hang it higher.');
-  await here.openYou();
-  await here.press('Switch user');
-  here.page.querySelector<HTMLElement>('header [name="person"]')?.click();
-  await here.press('Switch');
-  await soon(() => expect([here.you(), other.you()]).toEqual(['User, Iris', 'User, Iris']));
-  box()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  await soon(() =>
-    expect(comment).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ by: EXAMPLE.iris, text: 'Hang it higher.' }),
-    ),
-  );
+test('what is written and not sent is in every window of whoever writes it, and nobody else sees it', async () => {
+  const { here, other } = await windows();
+  const words = () =>
+    [here, other].map(({ page }) => page.querySelector<HTMLTextAreaElement>('dialog textarea')?.value);
+  const become = async () => {
+    await here.openYou();
+    await here.press('Switch user');
+    here.page.querySelector<HTMLElement>('header [name="person"]')?.click();
+    await here.press('Switch');
+  };
+  await soon(() => expect(words()).toEqual(['', '']));
+  write(other.page.querySelector('dialog textarea'), 'Hang it higher.');
+  await soon(() => expect(words()).toEqual(['Hang it higher.', 'Hang it higher.']));
+  await become();
+  await soon(() => expect([here.you(), other.you(), ...words()]).toEqual(['User, Iris', 'User, Iris', '', '']));
+  await become();
+  await soon(() => expect(words()).toEqual(['Hang it higher.', 'Hang it higher.']));
 });

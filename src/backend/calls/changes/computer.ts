@@ -4,6 +4,7 @@ import { isProject } from '#backend/files/look.ts';
 import { whyNoProject } from '#backend/files/why-no-project.ts';
 import { Refused } from '#backend/calls/refusal.ts';
 import type { Does } from '#backend/calls/does.ts';
+import { keepDraft } from '#backend/calls/drafts.ts';
 import type { Here } from '#backend/calls/here.ts';
 import { you } from './you.ts';
 
@@ -24,7 +25,7 @@ function listed(here: Here, project: string): string {
   }
 }
 
-export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you'> = {
+export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you' | 'keepDraft'> = {
   open: (here, { project }) => Promise.try(opened, here, project),
   init: (here, { project, name }) => {
     const chosen = here.chosen(project);
@@ -33,4 +34,5 @@ export const ofComputer: Pick<Does<'change'>, 'open' | 'init' | 'you'> = {
     return here.ask(id, ({ version, setup }) => ({ version, project: id, name: setup.name }));
   },
   you,
+  keepDraft,
 };

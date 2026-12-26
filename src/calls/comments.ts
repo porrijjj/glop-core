@@ -1,8 +1,8 @@
 /** Everything somebody can do with comments. */
 import { z } from 'zod';
 import { call, inProject, record, signed, version } from './call.ts';
-import { comment as written, knownSpot } from './shapes/activity.ts';
-import { anyPath, commentId, mark, path, stepId, words } from './shapes/ids.ts';
+import { comment as written, knownSpot, spot } from './shapes/activity.ts';
+import { anyPath, commentId, mark, path, recordId, stepId, words } from './shapes/ids.ts';
 
 /** `file` is what can be named to show with it. */
 const said = (file: typeof path) => ({
@@ -106,4 +106,42 @@ export const deleteComment = call({
   words: ['name', 'comment'],
   takes: z.strictObject(own),
   gives,
+});
+
+/** What somebody writes and hasn't sent. It is on this computer only, and in no project. */
+const draft = z.strictObject({
+  text: words,
+  /** What in a file it is about. */
+  spot: spot.exactOptional(),
+  /**
+   * What was sent and nobody knows to be saved, with the ID it had. Sent again as it was, it has that ID again, so glop saves
+   * it only once also when only its answer was lost.
+   */
+  sent: z.object({ what: z.string(), id: commentId }).exactOptional(),
+});
+export type Draft = z.infer<typeof draft>;
+
+/** Whoever writes. */
+const by = recordId.describe('User ID');
+
+export const drafts = call({
+  kind: 'watch',
+  help: 'List unsent comments',
+  takes: z.strictObject({ ...inProject, by }),
+  /** All of them, by where they are written. None for anybody but the user of this computer. */
+  gives: z.object({ drafts: z.record(z.string(), draft), why: z.string().exactOptional() }),
+});
+
+export const keepDraft = call({
+  kind: 'change',
+  help: 'Keep an unsent comment',
+  takes: z.strictObject({
+    ...inProject,
+    by,
+    place: words.describe('Where it is written'),
+    was: z.array(z.string()).describe('What it said before, as far as this window knows'),
+    draft: draft.nullable().describe('What it says now. None forgets it'),
+  }),
+  /** What another window wrote there meanwhile. Then nothing was changed. */
+  gives: z.object({ other: draft.exactOptional() }),
 });
