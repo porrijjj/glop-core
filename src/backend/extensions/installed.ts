@@ -48,7 +48,7 @@ function lookAt(id: string, folder: string): string | InstalledExtension {
     return contentIn(folder) ?? { ...nothingIn(id, folder), why: gone };
   } catch (error) {
     if (!(error instanceof NotSaved)) throw error;
-    return { ...nothingIn(id, folder), why: `Cannot read extension ${id}: ${error.message}` };
+    return { ...nothingIn(id, folder), why: `Could not read extension ${id}: ${error.message}` };
   }
 }
 

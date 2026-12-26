@@ -128,7 +128,7 @@ export function idIn(content: string, from: string): string | undefined {
     return z.looseObject({ id: about.id }).safeParse(inOurs(content)).data?.id;
   } catch (error) {
     if (!(error instanceof Unreadable)) throw error;
-    throw new Unreadable(`Cannot read ${EXTENSION} in ${from}: ${error.message}`, { cause: error });
+    throw new Unreadable(`Could not read ${EXTENSION} in ${from}: ${error.message}`, { cause: error });
   }
 }
 
@@ -144,11 +144,11 @@ export function extensionIn(id: string, folder: string, content: string): Instal
   } catch (error) {
     if (!(error instanceof Unreadable)) throw error;
     // The one who uses it can't correct that. Anything else `readable` says as well
-    if (error.format === 'other') return { ...none, why: `Cannot read extension ${id}: ${error.message}` };
+    if (error.format === 'other') return { ...none, why: `Could not read extension ${id}: ${error.message}` };
   }
   const said = readable();
   const all = problems.all.map(({ why }) => why);
-  if (!said) return { ...none, why: `Cannot read extension ${id}. Fix ${place}: ${all.join('\n')}` };
+  if (!said) return { ...none, why: `Could not read extension ${id}. Fix ${place}: ${all.join('\n')}` };
   if (said.id !== id) return { ...none, why: `${folder} now contains extension ${said.id} instead of ${id}` };
   const { name, version: its, about: when, guide, prepare = [], programs = {} } = said;
   const brings = broughtForAssets(said);

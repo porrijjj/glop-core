@@ -75,7 +75,7 @@ test('while nobody can read who you are, a project can be read and nobody become
   try {
     save('you', '{');
     const { you, notices } = await asking.project();
-    expect([you, notices[0]]).toEqual([null, expect.stringContaining('do not delete it')]);
+    expect([you, notices[0]]).toEqual([null, expect.stringContaining('instead of deleting it')]);
     await expect(asking.you({ name: 'Theo' })).rejects.toThrow('you.json: not valid JSON');
     await expect(asking.projects()).rejects.toThrow('you.json: not valid JSON');
     expect(saved('you')).toBe('{');

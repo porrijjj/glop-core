@@ -10,7 +10,7 @@ export type You = Readonly<z.infer<typeof person>>;
 /** `others` were it before, each as they were last. */
 const format = person.extend({ others: z.array(person).exactOptional() });
 /** Whoever deletes it is a new person on every team from then on. */
-const KEEP = 'Fix it, but do not delete it, or you will be a new user in every project';
+const KEEP = 'Fix it instead of deleting it, or you will be treated as a new user in every project';
 const you = new AtHome('you.json', saved(1, format), KEEP);
 
 /** The first is who it is now. */
