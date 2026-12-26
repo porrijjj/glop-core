@@ -161,9 +161,12 @@ export class Judgement {
     return this.#places.get(placeOf(result))?.ends ?? [];
   }
 
-  /** The results that count. Two about the same thing came from two branches, and both do. */
+  /**
+   * The results that count. Two about the same thing came from two branches, and both do. Also two that say the same, since a
+   * reviewer can have seen one of them and not the other.
+   */
   get #last(): readonly Known<Found>[] {
-    this.#counting ??= [...this.#places.values()].flatMap(({ standing }) => once(standing));
+    this.#counting ??= [...this.#places.values()].flatMap(({ standing }) => standing);
     return this.#counting;
   }
 
@@ -219,14 +222,14 @@ export class Judgement {
 
   /** The results that count, each with its ID. */
   get last(): { readonly id: string; readonly result: Result }[] {
-    return this.#last.map(({ event: { id, result } }) => ({ id, result }));
+    return once(this.#last).map(({ event: { id, result } }) => ({ id, result }));
   }
 
   /** The results that count, and the review that does. */
   said(required: Needed): Said {
     const [last, review] = [this.#last, this.#review(required)];
     return {
-      results: last.map(({ event }) => event.result),
+      results: once(last).map(({ event }) => event.result),
       ...(review && { review: { ...review.verdict, validations: covered(last, this.#allSeen(review.saw)) } }),
     };
   }
