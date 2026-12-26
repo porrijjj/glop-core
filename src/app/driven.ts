@@ -5,10 +5,9 @@ import { createInterface } from 'node:readline';
 import { z } from 'zod';
 import { spawn } from '#backend/calls/at-home.ts';
 
-const { platform, arch, env } = process;
-const packed = join(import.meta.dirname, `../../dist/app/glop-${platform}-${arch}`);
-const PROGRAMS: Readonly<Record<string, string>> = { win32: 'glop.exe', darwin: 'glop.app/Contents/MacOS/glop' };
-const program = join(packed, PROGRAMS[platform] ?? 'glop');
+const { platform, env } = process;
+const packed = join(import.meta.dirname, '../../dist/app/win-unpacked');
+export const program = join(packed, 'glop.exe');
 
 /** As if somebody has only this app: no Node, and nothing of ours. */
 const envOf = (home: string) => ({
@@ -30,14 +29,9 @@ function exitOf(child: ReturnType<typeof spawn>): Promise<number | null> {
   return promise;
 }
 
-/** Runs a command with the Node and the glop that the app brings. */
+/** Runs a command as somebody does in a terminal. */
 export async function command(home: string, folder: string, ...argv: string[]): Promise<void> {
-  const script = join(packed, 'resources/app/command/glop.mjs');
-  const child = spawn(program, [script, ...argv], {
-    cwd: folder,
-    env: { ...envOf(home), ELECTRON_RUN_AS_NODE: '1' },
-    stdio: 'ignore',
-  });
+  const child = spawn(join(packed, 'bin/glop.exe'), argv, { cwd: folder, env: envOf(home), stdio: 'ignore' });
   const code = await exitOf(child);
   if (code !== 0) throw new Error(`glop ${argv.join(' ')} ended with ${code}`);
 }
@@ -61,6 +55,18 @@ const ASIDE = `
   globalThis.inPage = (code) => electron.BrowserWindow.getAllWindows()[0].webContents.executeJavaScript(code, true);
   true`;
 
+/** What its main process is driven through. It says itself where that is. */
+async function watching(said: NodeJS.ReadableStream): Promise<WebSocket> {
+  const { promise, resolve } = Promise.withResolvers<string>();
+  createInterface(said).on('line', (line) => {
+    const [address] = /ws:\S+/u.exec(line) ?? [];
+    if (address !== undefined) resolve(address);
+  });
+  const socket = new WebSocket(await promise);
+  await once(socket, 'open');
+  return socket;
+}
+
 /** Starts it. `run` runs code in its main process, where `inPage` runs some in the page. */
 export async function start(home: string, folder: string) {
   const argv = ['--hidden', '--disable-gpu', '--project', folder];
@@ -69,13 +75,8 @@ export async function start(home: string, folder: string) {
     env: envOf(home),
     stdio: ['ignore', 'ignore', 'pipe'],
   });
-  const { promise, resolve } = Promise.withResolvers<string>();
-  createInterface(child.stderr).on('line', (line) => {
-    const [address] = /ws:\S+/u.exec(line) ?? [];
-    if (address !== undefined) resolve(address);
-  });
-  const socket = new WebSocket(await promise);
-  await once(socket, 'open');
+  const over = exitOf(child);
+  const socket = await watching(child.stderr);
   const run = async (expression: string): Promise<unknown> => {
     const params = { expression, awaitPromise: true, returnByValue: true, includeCommandLineAPI: true };
     const { promise: said, resolve: hear } = Promise.withResolvers<unknown>();
@@ -87,9 +88,14 @@ export async function start(home: string, folder: string) {
   };
   /** Starts it once more, and gives how that one ended. */
   const again = () => exitOf(spawn(program, argv, { env: envOf(home), stdio: 'ignore' }));
+  /** As the installer does. */
+  const quit = async () => {
+    socket.close(); // it waits for whoever watches it
+    await exitOf(spawn(program, ['--quit'], { env: envOf(home), stdio: 'ignore' }));
+    return over;
+  };
   const end = async () => {
     socket.close();
-    const over = exitOf(child);
     child.kill();
     await over;
   };
@@ -98,7 +104,7 @@ export async function start(home: string, folder: string) {
   for (;;)
     try {
       await run(ASIDE);
-      return { run, again, end };
+      return { run, again, quit, end };
     } catch (error) {
       if (performance.now() > last) {
         await end();

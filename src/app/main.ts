@@ -4,7 +4,7 @@
  *
  *     glop.exe --project FOLDER
  *
- * `--hidden` never shows the window, for tests.
+ * `--hidden` never shows the window, for tests. `--quit` closes the one that runs and shows nothing.
  */
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -12,19 +12,18 @@ import { app } from 'electron';
 import { home } from '#scripts/home.ts';
 import { startServing } from '#ways/open.ts';
 import { letAsk } from './asks.ts';
-import { leaveAtEnd } from './leaving.ts';
+import { type Given, leaveAtEnd, quitOthers } from './leaving.ts';
 import { letMove } from './moves.ts';
 import { shownBy } from './shown.ts';
 import { makeWindow } from './window.ts';
 
-/** Electron runs the command as plain Node with this. */
 const starts = () => {
-  startServing(home, join(import.meta.dirname, '../command/glop.mjs'), { ...process.env, ELECTRON_RUN_AS_NODE: '1' });
+  startServing(home, join(import.meta.dirname, '../command/glop.mjs'));
 };
 
-const { project, hidden } = parseArgs({
+const { project, hidden, quit } = parseArgs({
   args: process.argv.slice(1),
-  options: { project: { type: 'string' }, hidden: { type: 'boolean' } },
+  options: { project: { type: 'string' }, hidden: { type: 'boolean' }, quit: { type: 'boolean' } },
   strict: false, // there can be some for Electron itself
 }).values;
 const named = typeof project === 'string' ? resolve(project) : undefined;
@@ -40,8 +39,12 @@ function begin(): void {
   });
   // Somebody started it again. What that one was given comes with it
   app.on('second-instance', (_, _argv, _folder, given) => {
-    const other = typeof given === 'object' && given !== null && 'named' in given ? given.named : undefined;
-    if (typeof other === 'string') void show(other);
+    const { named: other, quits } = (given ?? {}) as Given;
+    if (quits === true) {
+      app.quit();
+      return;
+    }
+    if (other !== undefined) void show(other);
     if (window.isMinimized()) window.restore();
     if (hidden !== true) window.focus();
   });
@@ -50,5 +53,8 @@ function begin(): void {
 }
 
 app.setPath('userData', join(home, '.glop/app'));
-if (app.requestSingleInstanceLock({ named })) app.once('ready', begin); // which is only once this file has run
+if (quit === true) {
+  await quitOthers(home);
+  app.quit();
+} else if (app.requestSingleInstanceLock({ named } satisfies Given)) app.once('ready', begin); // which is only once this file has run
 else app.quit();

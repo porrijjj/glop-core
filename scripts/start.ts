@@ -5,6 +5,7 @@ import { command } from '#ways/command.ts';
 import { get } from '#ways/get.ts';
 import { browse } from '#ways/open.ts';
 import { run } from '#ways/run.ts';
+import { commit } from './made.ts';
 
 interface Glop {
   /** The folder of whoever uses this computer. */
@@ -26,6 +27,7 @@ export async function start({ home, page, guides, own: folder, start: starts }: 
     {
       folder: process.cwd(),
       home,
+      commit,
       env: process.env,
       input: () => readFileSync(0, 'utf8').trim(),
       tell: (line) => {

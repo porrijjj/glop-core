@@ -1,11 +1,11 @@
 /** The packed app, which `npm run app` makes. `npm run check` leaves this out, since not everybody has that. */
-import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, globSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
-import { command, start } from './driven.ts';
+import { command, program, start } from './driven.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glop-'));
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
@@ -56,6 +56,26 @@ test('somebody who has only the app sees a project, in one window that nothing e
     expect(await run('electron.BrowserWindow.getAllWindows().length')).toBe(1);
     expect(await page('location.href')).toBe(address);
     expect(address).toContain(`project=${basename(project)}`);
+  } finally {
+    await end();
+  }
+});
+
+test('the installer can close it and glop, and what somebody was writing is kept', async () => {
+  const { run, quit, end } = await start(home, project);
+  const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
+  const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
+  const box = `document.querySelector('textarea')`;
+  try {
+    await expect.poll(() => page(`${link} !== undefined`)).toBe(true);
+    await page(`${link}.click()`);
+    await expect.poll(() => page(`${box} !== null`)).toBe(true);
+    // With no time left until it closes
+    await page(`${box}.focus(); document.execCommand('insertText', false, 'It rose twice.')`);
+    expect(await quit()).toBe(0);
+    expect(readFileSync(join(home, '.glop/drafts.json'), 'utf8')).toContain('It rose twice.');
+    // Windows refuses this for as long as any of it runs
+    await expect.poll(() => closeSync(openSync(program, 'a')), { timeout: 5000 }).toBeUndefined();
   } finally {
     await end();
   }

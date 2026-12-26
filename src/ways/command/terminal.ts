@@ -16,6 +16,8 @@ interface Programs {
 export interface Terminal {
   readonly folder: string;
   readonly home: string;
+  /** What this glop was made from, once it is installed. */
+  readonly commit?: string | undefined;
   readonly env: Readonly<Record<string, string | undefined>>;
   /** Reads the text that comes in. */
   readonly input: () => string;

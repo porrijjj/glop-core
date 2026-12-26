@@ -1,6 +1,5 @@
 /**
- * The `glop` command while we work on it. GLOP_HOME is explained in home.ts, and also counts for the glop that
- * `glop open` starts.
+ * The `glop` command while we work on it. Which home folder it uses is explained in home.ts.
  *
  *     node scripts/glop.ts find lantern
  */

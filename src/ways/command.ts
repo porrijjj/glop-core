@@ -14,7 +14,7 @@ type Terminal = Parameters<typeof given>[3];
 
 async function answerFor(argv: readonly string[], terminal: Terminal, finds: Finds): Promise<string | number> {
   const [first = 'help', ...rest] = argv;
-  const about = itself(first, rest[0]);
+  const about = itself(first, rest[0], terminal.commit);
   if (about !== undefined) return about;
   const own = ownNamed(first);
   if (own && 'passes' in own)
