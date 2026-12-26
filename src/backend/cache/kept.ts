@@ -48,3 +48,9 @@ export class Kept implements Files {
     ]);
   }
 }
+
+/** Whether something was saved under this ID in the folder of a record. Only the files say so of an edit, which later just shows in its comment. */
+export const isSavedAs = (db: Database, folder: string, id: string): boolean =>
+  Kept.of(db, folder)
+    .places.keys()
+    .some((file) => places.eventNamed(file)?.id === id);

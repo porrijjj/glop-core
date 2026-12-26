@@ -1,5 +1,5 @@
 /** Keeps what somebody writes until they send it, and tells every window of it. */
-import { eventNamed } from '#backend/cache/stored.ts';
+import { isSavedAs } from '#backend/cache/kept.ts';
 import { draftsChanged, draftsOn, type IsSaved, keepDraft as keep } from '#backend/files/drafts.ts';
 import { youOn } from '#backend/files/you.ts';
 import type { Given, Taken } from '#calls/call.ts';
@@ -14,9 +14,9 @@ const PAUSE = 200;
 /** Asks something that depends on which drafts were sent. In a project that nobody has opened yet, none was. */
 const besides = <Of>(here: Here, project: string, question: (isSaved: IsSaved) => Of): Promise<Of> =>
   here.open.includes(project)
-    ? here.ask(project, ({ db }) => {
-        const isSaved: IsSaved = (place, comment) => eventNamed(db, place.split('/')[1] ?? '', comment) !== undefined;
-        return question(isSaved);
+    ? here.ask(project, ({ db, items }) => {
+        const folderOf = (place: string) => items.named(place.split('/')[1] ?? '')?.row.place;
+        return question((place, id) => isSavedAs(db, folderOf(place) ?? '', id));
       })
     : Promise.resolve(question(() => false));
 

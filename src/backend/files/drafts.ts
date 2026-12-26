@@ -22,12 +22,12 @@ const drafts = new ListAtHome('drafts.json', 'drafts', 1, one);
 
 export const draftsChanged = drafts.changed;
 
-/** Whether there is a comment with this ID on the record that `place` is about. */
-export type IsSaved = (place: string, comment: string) => boolean;
+/** Whether something was saved under this ID for the record that `place` is about. */
+export type IsSaved = (place: string, id: string) => boolean;
 
 /**
- * The ID of the comment that these words of a draft become, whichever window sends them and however often. `resolved` is what
- * they make of the comment they answer.
+ * The ID under which these words of a draft are saved, whichever window sends them and however often, whether they are a
+ * comment, a reply or an edit. `resolved` is what they make of the comment they answer.
  */
 export const sentAs = ({ id: own, text: words }: Pick<Draft, 'id' | 'text'>, resolved?: boolean): string =>
   idFor(own, words.trim(), String(resolved));

@@ -4,6 +4,7 @@ import { RandomProject } from '#backend/cache/sample.ts';
 import { newId } from '#backend/files/ids.ts';
 import { newProject, remove } from '#backend/files/sample.ts';
 import { calls } from '#calls/list.ts';
+import { Asking } from './ask-all.ts';
 import { drafts, keepDraft } from './drafts.ts';
 import { Here } from './here.ts';
 import { does } from './list.ts';
@@ -20,24 +21,27 @@ function computer() {
     throw new Error('It ended');
   };
   /** What a window writes for the `turn`th time, when it knew what `was` says. */
-  const write = (by: string, [window, turn]: Turn, text?: string, ...was: Turn[]) =>
-    keepDraft(
-      here,
-      calls.keepDraft.takes.parse({
-        project: 'bakery',
-        by,
-        place: 'say/eggs',
-        draft: text === undefined ? null : { id: DRAFT, text },
-        from: { window, turn },
-        was: was.map(([of, before]) => ({ window: of, turn: before })),
-      }),
-    );
+  const writeAt =
+    (place: string) =>
+    (by: string, [window, turn]: Turn, text?: string, ...was: Turn[]) =>
+      keepDraft(
+        here,
+        calls.keepDraft.takes.parse({
+          project: 'bakery',
+          by,
+          place,
+          draft: text === undefined ? null : { id: DRAFT, text },
+          from: { window, turn },
+          was: was.map(([of, before]) => ({ window: of, turn: before })),
+        }),
+      );
+  const write = writeAt('say/eggs');
   const be = async (name: string) => (await does.you(here, { name })).you.id;
   const end = () => {
     here.close();
     [root, home].forEach(remove);
   };
-  return { draftsOf, write, be, end };
+  return { here, draftsOf, write, writeAt, be, end };
 }
 let its: ReturnType<typeof computer>;
 beforeEach(() => {
@@ -72,4 +76,23 @@ test('a window never writes over what it does not know, and after 90 days it is 
   expect(await said(write(ann, ['b', 3], 'Ten eggs', ['a', 2]))).toEqual(['Ten eggs']);
   vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 91 * 86_400_000 });
   expect(await draftsOf(ann)).toEqual({});
+});
+
+test('of two edits written apart, the one that was saved is left nowhere, and its words can still come back', async () => {
+  const { here, draftsOf, writeAt, be } = its;
+  const by = await be('Mira');
+  const asking = new Asking(here, 'bakery');
+  const task = { name: 'Buy eggs lantern-0', by };
+  const { comment } = await asking.comment({ ...task, text: 'Six eggs' });
+  const { row } = await asking.show({ name: task.name });
+  const write = writeAt(`edit/${row.id}/${comment.id}`);
+  const save = async (text: string) =>
+    (await asking.editComment({ ...task, comment: comment.id, draft: DRAFT, text })).comment.text;
+  await write(by, ['a', 1], 'Ten eggs');
+  await write(by, ['b', 1], 'Two eggs');
+  await save('Ten eggs');
+  expect(Object.values(await draftsOf(by))).toMatchObject([[{ text: 'Two eggs' }]]);
+  await save('Two eggs');
+  expect(await draftsOf(by)).toEqual({});
+  expect(await save('Ten eggs')).toBe('Ten eggs');
 });

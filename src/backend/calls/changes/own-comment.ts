@@ -1,6 +1,8 @@
 /** Lets people change what they said themselves. The words from before stay in the file of the comment, and nobody sees them. */
+import { isSavedAs } from '#backend/cache/kept.ts';
 import { Refused } from '#backend/cache/refused.ts';
 import type { Before, Changes } from '#backend/calls/does.ts';
+import { sentAs } from '#backend/files/drafts.ts';
 import { commentsOf } from '#backend/files/now.ts';
 import { calledOf } from '#backend/files/who.ts';
 import type { calls } from '#calls/list.ts';
@@ -26,8 +28,12 @@ function ownSaid(now: Before, takes: Takes) {
 
 export const editComment: Changes<typeof calls.editComment> = (now, takes, all) => {
   const { saved, one, event, shown } = ownSaid(now, takes);
-  const { text } = takes;
-  if (text !== one.text) all.happened(saved.kind, saved.place, { what: 'comment edited', ...event, text });
+  const { text, draft } = takes;
+  if (text === one.text) return shown;
+  const id = draft === undefined ? undefined : sentAs({ id: draft, text });
+  // Whoever goes back to words they have saved before wants them once more
+  const isNew = id !== undefined && !isSavedAs(now.db, saved.place, id);
+  all.happened(saved.kind, saved.place, { what: 'comment edited', ...event, text }, isNew ? id : undefined);
   return shown;
 };
 

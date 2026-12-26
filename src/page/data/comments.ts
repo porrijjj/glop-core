@@ -123,7 +123,7 @@ export function useOwnComment(record: RecordId, { id: comment, deleted }: Reply)
     ...sent,
     text,
     write,
-    edit: (words: string) => send(() => edit({ ...signed, text: words })),
+    edit: (words: string) => send((draft) => edit({ ...signed, draft, text: words })),
     remove: () => send(() => remove(signed), false),
   };
 }
