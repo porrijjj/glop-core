@@ -77,6 +77,7 @@ export class Unsent {
     this.#client = client;
     this.#of = of;
     addEventListener('pagehide', this.#handOver);
+    if (window.glop) addEventListener('beforeunload', this.#stay); // a browser would ask a question of its own
   }
 
   get = (place: string): Draft | undefined => this.#here.get(place)?.draft ?? this.#kept.get(place)?.draft;
@@ -112,7 +113,13 @@ export class Unsent {
   leave(): void {
     this.#isLeft = true;
     removeEventListener('pagehide', this.#handOver);
+    removeEventListener('beforeunload', this.#stay);
   }
+
+  /** The app only closes its window once glop has everything. */
+  readonly #stay = (event: Event): void => {
+    if (this.#here.values().some(({ draft, state }) => state !== 'kept' && isWritten(draft))) event.preventDefault();
+  };
 
   /** The page closes. Only a request like this is still sent then, and glop can get it twice. */
   readonly #handOver = (): void => {

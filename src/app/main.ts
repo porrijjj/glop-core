@@ -10,16 +10,12 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { app } from 'electron';
 import { home } from '#scripts/home.ts';
-import { startServing } from '#ways/open.ts';
 import { letAsk } from './asks.ts';
-import { type Given, leaveAtEnd, quitOthers } from './leaving.ts';
+import { Keeper } from './keeping.ts';
+import { closeOnceKept, type Given, leaveAtEnd, quitOthers } from './leaving.ts';
 import { letMove } from './moves.ts';
 import { shownBy } from './shown.ts';
 import { makeWindow } from './window.ts';
-
-const starts = () => {
-  startServing(home, join(import.meta.dirname, '../command/glop.mjs'));
-};
 
 const { project, hidden, quit } = parseArgs({
   args: process.argv.slice(1),
@@ -32,8 +28,10 @@ function begin(): void {
   const window = makeWindow(home);
   letAsk(home, window);
   letMove(window);
+  const glop = new Keeper(home);
+  closeOnceKept(window, glop);
   leaveAtEnd(home);
-  const show = shownBy(window, home, starts);
+  const show = shownBy(window, home, glop);
   app.on('window-all-closed', () => {
     app.quit();
   });

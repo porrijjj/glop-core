@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { servingOn } from '#backend/calls/at-home.ts';
 import { tell } from '#ways/tell.ts';
-import { command, program, start } from './driven.ts';
+import { command, crash, program, start } from './driven.ts';
 
 const home = mkdtempSync(join(tmpdir(), 'glop-'));
 const [project, other] = [join(home, 'Bakery'), join(home, 'Pier')];
@@ -61,7 +61,7 @@ test('somebody who has only the app sees a project, in one window that nothing e
   }
 });
 
-test('the installer can close it and glop, and what somebody was writing is kept', async () => {
+test('the installer can close it and glop, and what somebody was writing is kept, also when glop has just crashed', async () => {
   const { run, quit, end } = await start(home, project);
   const page = (code: string) => run(`inPage(${JSON.stringify(code)})`);
   const link = `[...document.links].find((one) => one.textContent.includes('Bake bread'))`;
@@ -70,8 +70,11 @@ test('the installer can close it and glop, and what somebody was writing is kept
     await expect.poll(() => page(`${link} !== undefined`)).toBe(true);
     await page(`${link}.click()`);
     await expect.poll(() => page(`${box} !== null`)).toBe(true);
+    await crash(home);
     // With no time left until it closes
-    await page(`${box}.focus(); document.execCommand('insertText', false, 'It rose twice.')`);
+    await expect
+      .poll(() => page(`${box}.focus(); document.execCommand('insertText', false, 'It rose twice.')`))
+      .toBe(true);
     expect(await quit()).toBe(0);
     expect(readFileSync(join(home, '.glop/drafts.json'), 'utf8')).toContain('It rose twice.');
     // Windows refuses this for as long as any of it runs
