@@ -3,19 +3,19 @@ import { QueryClient, type Query } from '@tanstack/react-query';
 import { createTRPCClient, createWSClient, routerType, TRPCClientError, wsLink } from '@trpc/client';
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query';
 import { createContext, use, useSyncExternalStore } from 'react';
+import type { ProjectId, RecordId } from '#calls/shapes/ids.ts';
+import { isRefused } from './refused.ts';
 import type { Router } from './router.ts';
+import { Unsent } from './unsent.ts';
 
 /** All that is sent is plain JSON already. */
 const asIs = { serialize: (data: unknown) => data, deserialize: (data: unknown) => data };
 
 const wait = (tries: number) => Math.min(250 * 2 ** tries, 2000);
 
-/** Whether glop said no itself. Without an answer from it, asking again helps. */
-const refused = (error: Error) => error instanceof TRPCClientError && Boolean(error.data);
-
 /** Why something could not be sent. Whatever is sent has an ID or says all of it, so glop never does it twice. */
 export const whyNot = (error: { readonly message: string }) =>
-  error instanceof TRPCClientError && !refused(error) ? 'Could not reach glop. Try again.' : error.message;
+  error instanceof TRPCClientError && !isRefused(error) ? 'Could not reach glop. Try again.' : error.message;
 
 export function connect(address: string) {
   const socket = createWSClient({
@@ -35,20 +35,31 @@ export function connect(address: string) {
         staleTime: Infinity, // glop says when something has changed
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        retry: (_, error) => !refused(error),
+        retry: (_, error) => !isRefused(error),
         retryDelay: wait,
       },
       mutations: { networkMode: 'always' },
     },
   });
+  const unsent = new Map<string, Unsent>();
   return {
     client,
     queries,
+    /** What a user writes in a project. */
+    unsentBy: (by: RecordId, project: ProjectId) => {
+      const name = JSON.stringify([by, project]);
+      const known = unsent.get(name) ?? new Unsent(client, { by, project });
+      unsent.set(name, known);
+      return known;
+    },
     ask: createTRPCOptionsProxy<Router>({ client, queryClient: queries }),
     refresh: refresher(queries),
     refusals: keepRefusals(queries),
     state: socket.connectionState,
-    close: () => socket.close(),
+    close: () => {
+      for (const one of unsent.values()) one.leave();
+      return socket.close();
+    },
   };
 }
 

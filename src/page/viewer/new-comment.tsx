@@ -22,11 +22,9 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
   useEffect(() => {
     if (isHeld) goTo(box);
   }, [isHeld]);
-  const send = async () => {
+  const send = () => {
     const words = text.trim();
-    if (words === '' || add === undefined || !(await add(words, spot))) return;
-    write('');
-    hold();
+    if (words !== '') void add?.(words, spot);
   };
   const letGo = () => {
     hold();
@@ -39,7 +37,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
         label={spot ? 'Comment on this spot' : 'Add a comment'}
         value={text}
         onChange={write}
-        onSend={() => void send()}
+        onSend={send}
         sending={sending}
         {...(failed !== undefined && { failed })}
       />
@@ -50,7 +48,7 @@ export function NewComment({ type, talk: { text, write, spot, hold, add, sending
           </Suspense>
         )}
         <span className="ml-auto flex-none">
-          <Button look="main" label="Add comment" onClick={() => void send()}>
+          <Button look="main" label="Add comment" onClick={send}>
             Add
           </Button>
         </span>

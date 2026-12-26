@@ -6,7 +6,6 @@ import { openPage } from './open.tsx';
 
 /** Loads the page anew at a record. Gives back how to close it. */
 function open(calls: string) {
-  dispatchEvent(new StorageEvent('storage')); // only what the browser saved is still there
   location.hash = `#/tasks/all?over=record/${EXAMPLE.lanterns}`;
   const page = document.createElement('div');
   document.body.replaceChildren(page);
@@ -22,10 +21,6 @@ function write(text: string) {
 const enter = () => box()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
 test('a comment has the ID it had when only the answer was lost, also after the page is loaded again', async () => {
-  onTestFinished(() => {
-    sessionStorage.clear();
-    dispatchEvent(new StorageEvent('storage')); // so the page lets go of what it held of it
-  });
   const glop = await glopWith();
   onTestFinished(glop.close);
   const { comment } = does;

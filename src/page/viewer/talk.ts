@@ -9,7 +9,7 @@ export interface Talk {
   readonly hasDraft: (comment: Comment) => boolean;
   /** Draws one with its replies. What it points at stands before when it was written. */
   readonly draw: (comment: Comment, spot?: string) => ReactNode;
-  /** Gives back whether it was sent. Left out where nobody can write. */
+  /** Once it is sent, nothing of it is written here any more. Gives back whether it was. Left out where nobody can write. */
   readonly add?: (text: string, spot?: Spot) => Promise<boolean>;
   /** It is on its way. */
   readonly sending: boolean;

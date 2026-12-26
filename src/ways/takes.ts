@@ -1,6 +1,7 @@
-/** What the page brings: the small pictures it drew, and which links it shows. Everything else is only read. */
+/** What the page brings: the small pictures it drew, which links it shows, and what was written last. Everything else is only read. */
 import type { IncomingMessage } from 'node:http';
 import type { Here } from '#backend/calls/here.ts';
+import { takeDraft } from './drafts.ts';
 import { namesIn } from './names.ts';
 import { takePreview } from './previews.ts';
 import { Websites } from './websites/websites.ts';
@@ -16,6 +17,7 @@ export class Takes {
     this.#websites = new Websites(here, find);
     this.#takes = new Map<string, Take>([
       ['previews', (url, request) => takePreview(here, url, request)],
+      ['drafts', (_, request) => takeDraft(here, request)],
       ['websites', (url) => this.#websites.look(namesIn(url)[0] ?? '', url.searchParams.get('link') ?? '')],
     ]);
   }
